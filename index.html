@@ -1,1024 +1,1496 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth bg-[#0d0d0d] text-white">
+<html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SAMMY &mdash; Deterministic 3D Sign Language Infrastructure for Enterprise Displays</title>
-  
-  <!-- Inter & JetBrains Mono Fonts -->
+  <title>Sammy — Adaptive 3D Sign Language Systems</title>
+  <meta name="description" content="An open-core 3D sign language system that compiles English into ASL grammar, modulates non-manual emotion, and places fluent Deaf signers as the release decision-makers.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS CDN -->
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Academic Visitor Telemetry & Analytics (Cookieless & Non-blocking) -->
-  <script src="visitor-telemetry.js" defer></script>
-  
   <style>
+    :root {
+      color-scheme: dark;
+      --bg-deep: #0f0f10;
+      --bg-page: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #222225;
+      --hairline: rgba(237, 237, 237, 0.08);
+      --hairline-strong: rgba(237, 237, 237, 0.16);
+      --ink-primary: #ededed;
+      --ink-secondary: #a1a1a6;
+      --ink-muted: #85858b;
+      --accent: #e08b46;
+      --accent-hover: #eb9a58;
+      --positive: #4cc38a;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #0d0d0d;
-      color: #ffffff;
+      margin: 0;
+      font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
+      line-height: 1.5;
     }
-    
+
     .font-mono {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     }
-    
-    .tracking-tight-custom {
-      letter-spacing: -0.035em;
-    }
-    
-    .custom-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      color: #ffffff;
+
+    .font-cursive-italic {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
       font-weight: 600;
-      text-decoration: none;
-      transition: color 0.2s ease;
-    }
-    .custom-link .link-text {
-      border-bottom: 2px solid #ffffff;
-      padding-bottom: 2px;
-      transition: border-color 0.2s ease, color 0.2s ease;
-    }
-    .custom-link:hover {
-      color: #38bdf8;
-    }
-    .custom-link:hover .link-text {
-      border-color: #38bdf8;
-      color: #38bdf8;
     }
 
-    /* Subtle Glassmorphism Card Style */
-    .glass-card {
-      background: rgba(24, 24, 27, 0.75);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
-    }
-    .glass-card:hover {
-      border-color: rgba(255, 255, 255, 0.16);
+    .surface-card {
+      background-color: rgba(25, 25, 27, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--hairline);
     }
 
-    /* Glowing hero card */
-    .glow-box {
-      position: relative;
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.9));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      box-shadow: 0 0 35px -5px rgba(56, 189, 248, 0.15);
+    .surface-raised {
+      background-color: var(--bg-raised);
+      border: 1px solid var(--hairline);
     }
-    
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
+
+    .surface-deep {
+      background-color: var(--bg-deep);
+      border: 1px solid var(--hairline);
     }
-    ::-webkit-scrollbar-track {
-      background: #0d0d0d;
+
+    .btn-primary {
+      background-color: var(--ink-primary);
+      color: var(--bg-page);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: background-color 150ms var(--ease), transform 120ms var(--ease);
     }
-    ::-webkit-scrollbar-thumb {
-      background: #27272a;
-      border-radius: 4px;
+    .btn-primary:hover {
+      background-color: #ffffff;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3f3f46;
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-raised);
+      color: var(--ink-primary);
+      border: 1px solid var(--hairline-strong);
+      transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease);
+    }
+    .btn-secondary:hover {
+      background-color: #2a2a2e;
+      border-color: rgba(237, 237, 237, 0.24);
+    }
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .pill-control {
+      background-color: var(--bg-raised);
+      color: var(--ink-secondary);
+      border: 1px solid var(--hairline);
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .pill-control:hover {
+      color: var(--ink-primary);
+      border-color: var(--hairline-strong);
+    }
+    .pill-control.is-active {
+      background-color: var(--accent);
+      color: #111112;
+      border-color: var(--accent);
+      font-weight: 500;
+    }
+
+    .cam-control {
+      background-color: transparent;
+      color: var(--ink-muted);
+      border: 1px solid transparent;
+      transition: color 140ms var(--ease), background-color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .cam-control:hover {
+      color: var(--ink-primary);
+    }
+    .cam-control.is-active {
+      background-color: var(--bg-raised);
+      color: var(--ink-primary);
+      border-color: var(--hairline-strong);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 1024px) {
+      .snap-section {
+        min-height: calc(100vh - 5.5rem);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+    }
+
+    .rail-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: rgba(237, 237, 237, 0.22);
+      transition: transform 180ms var(--ease), background-color 180ms var(--ease);
+    }
+    .rail-item:hover .rail-dot {
+      background-color: var(--ink-primary);
+      transform: scale(1.25);
+    }
+    .rail-item.is-active .rail-dot {
+      background-color: var(--accent);
+      transform: scale(1.35);
+    }
+    .rail-item .rail-label {
+      opacity: 0;
+      transform: translateX(4px);
+      transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+    }
+    .rail-item:hover .rail-label,
+    .rail-item.is-active .rail-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .sun-safe-text {
+      text-shadow: 0 2px 18px rgba(14, 14, 15, 0.92), 0 1px 4px rgba(14, 14, 15, 0.96);
     }
   </style>
 </head>
-<body class="bg-[#0d0d0d] text-neutral-100 selection:bg-sky-500 selection:text-black min-h-screen flex flex-col justify-between">
+<body class="min-h-screen flex flex-col">
+  <!-- Diffused Solar Dawn Backdrop (rises East -> Top-Left West as visitor scrolls) -->
+  <div id="sun-backdrop" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div
+      id="sun-horizon"
+      style="position:absolute; left:50%; bottom:-24vh; width:140vw; height:58vh; transform:translate3d(-32%, 14vh, 0); background:radial-gradient(ellipse at center, rgba(242,164,86,0.20) 0%, rgba(186,88,38,0.08) 46%, rgba(20,20,21,0) 74%); filter:blur(52px); opacity:0.35; will-change:transform,opacity;"
+    ></div>
+    <div
+      id="sun-orb"
+      style="position:absolute; left:50%; top:50%; width:960px; height:960px; margin-left:-480px; margin-top:-480px; transform:translate3d(38vw, 42vh, 0); opacity:0.38; will-change:transform,opacity; pointer-events:none;"
+    >
+      <!-- Outer Atmospheric Corona -->
+      <div
+        style="position:absolute; inset:0; border-radius:9999px; background:radial-gradient(circle, rgba(255,190,104,0.24) 0%, rgba(224,139,70,0.13) 30%, rgba(184,82,36,0.05) 54%, rgba(20,20,21,0) 74%); filter:blur(44px);"
+      ></div>
+      <!-- Inner Luminous Solar Disc (toned to preserve foreground text contrast) -->
+      <div
+        style="position:absolute; left:50%; top:50%; width:176px; height:176px; transform:translate(-50%, -50%); border-radius:9999px; background:radial-gradient(circle, rgba(255,236,178,0.58) 0%, rgba(246,184,114,0.40) 48%, rgba(224,139,70,0.16) 78%, rgba(224,139,70,0) 100%); filter:blur(10px); box-shadow:0 0 85px 22px rgba(246,184,114,0.20);"
+      ></div>
+    </div>
+  </div>
 
-  <!-- ==================== TOP STICKY NAVIGATION BAR ==================== -->
-  <header class="border-b border-neutral-800/80 bg-[#0d0d0d]/90 sticky top-0 z-50 backdrop-blur-xl">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      
-      <!-- Brand Logo -->
-      <div class="flex items-center gap-3">
-        <a href="#top" class="flex items-center gap-3 group" title="SAMMY Home">
-          <div class="w-9 h-9 bg-neutral-900 border border-neutral-800 rounded-lg flex items-center justify-center group-hover:border-sky-500/50 transition">
-            <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
-              <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
-              <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
-              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
-            </svg>
-          </div>
-          <div class="flex flex-col">
-            <span class="text-sm font-bold text-white tracking-tight leading-tight">SAMMY</span>
-            <span class="text-[11px] text-emerald-400 font-medium leading-none">3D Sign Language Infrastructure</span>
-          </div>
-        </a>
-      </div>
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#e08b46] focus:text-[#111112] focus:font-medium">
+    Skip to main content
+  </a>
 
-      <!-- Navigation Links -->
-      <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-neutral-300">
-        <a href="#top" class="hover:text-white transition">Live Demo</a>
-        <a href="#problem" class="hover:text-sky-400 transition">The Problem</a>
-        <a href="#method" class="hover:text-purple-400 transition">Our Method</a>
-        <a href="#market" class="hover:text-emerald-400 transition">Beachhead &amp; TAM</a>
-        <a href="#contact" class="hover:text-sky-400 transition">Contact</a>
+  <!-- Quiet Floating Header -->
+  <header class="fixed top-0 inset-x-0 z-40 h-16 border-b border-[rgba(237,237,237,0.08)] bg-[#141415]/80 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-6 h-full flex items-center justify-between gap-6">
+      <a href="#top" class="flex items-center gap-2.5 text-[#ededed]">
+        <svg class="w-4 h-4 text-[#e08b46] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/>
+          <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/>
+          <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/>
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+        </svg>
+        <span class="text-lg font-medium tracking-[-0.01em]">Sammy</span>
+        <span class="hidden sm:inline text-sm font-mono text-[#85858b] pl-2.5 border-l border-[rgba(237,237,237,0.08)]">3D Sign Systems</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-5 text-sm text-[#a1a1a6]">
+        <a href="#top" data-nav-sec="0" class="nav-sec-link text-[#ededed] hover:text-[#ededed] transition-colors">Goal</a>
+        <a href="#what" data-nav-sec="1" class="nav-sec-link hover:text-[#ededed] transition-colors">What?</a>
+        <a href="#difference" data-nav-sec="2" class="nav-sec-link hover:text-[#ededed] transition-colors">How?</a>
+        <a href="#breaking-the-box" data-nav-sec="3" class="nav-sec-link hover:text-[#ededed] transition-colors">Breaking the Box</a>
+        <a href="#plan" data-nav-sec="4" class="nav-sec-link hover:text-[#ededed] transition-colors">Plan</a>
+        <a href="#demo" data-nav-sec="5" class="nav-sec-link hover:text-[#ededed] transition-colors">Live demo</a>
+        <a href="#milestone" data-nav-sec="6" class="nav-sec-link hover:text-[#ededed] transition-colors">Budget</a>
       </nav>
 
-      <!-- Action Buttons -->
       <div class="flex items-center gap-3">
-        <a href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 hover:text-white transition font-semibold text-xs shadow-lg shadow-emerald-950/40">
-          <span>🚀</span>
-          <span>Launch 3D Studio</span>
+        <a href="https://github.com/Joeytribb/sign-language-kinematics" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-block text-sm text-[#a1a1a6] hover:text-[#ededed] px-2 py-1 transition-colors">
+          GitHub
+        </a>
+        <a id="nav-studio-link" href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="btn-primary h-9 px-4 rounded-lg text-sm font-medium inline-flex items-center">
+          Open 3D Studio
         </a>
       </div>
-
     </div>
   </header>
 
-  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-20 sm:space-y-28 w-full">
+  <!-- Quiet Section Stepper Rail (Desktop) -->
+  <nav id="section-rail" aria-label="Page section indicator" class="hidden xl:flex flex-col items-end gap-2.5 fixed right-5 top-1/2 -translate-y-1/2 z-30">
+    <button type="button" onclick="jumpToSection(0)" class="rail-item is-active flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to Goal">
+      <span class="rail-label">Goal</span>
+      <span class="rail-dot"></span>
+    </button>
+    <button type="button" onclick="jumpToSection(1)" class="rail-item flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to What?">
+      <span class="rail-label">What?</span>
+      <span class="rail-dot"></span>
+    </button>
+    <button type="button" onclick="jumpToSection(2)" class="rail-item flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to How?">
+      <span class="rail-label">How?</span>
+      <span class="rail-dot"></span>
+    </button>
+    <button type="button" onclick="jumpToSection(3)" class="rail-item flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to Breaking the Box">
+      <span class="rail-label">Creativity</span>
+      <span class="rail-dot"></span>
+    </button>
+    <button type="button" onclick="jumpToSection(4)" class="rail-item flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to Build Plan">
+      <span class="rail-label">Plan</span>
+      <span class="rail-dot"></span>
+    </button>
+    <button type="button" onclick="jumpToSection(5)" class="rail-item flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to Live Demo">
+      <span class="rail-label">Live demo</span>
+      <span class="rail-dot"></span>
+    </button>
+    <button type="button" onclick="jumpToSection(6)" class="rail-item flex items-center gap-2 text-xs font-mono text-[#85858b] hover:text-[#ededed] py-0.5" aria-label="Jump to Exact Budget">
+      <span class="rail-label">Budget</span>
+      <span class="rail-dot"></span>
+    </button>
+  </nav>
 
-    <!-- ==================== HERO SECTION & LIVE 3D ENGINE ==================== -->
-    <section id="top" class="space-y-6 pt-2 sm:pt-4">
-      
-      <!-- Stage & Thesis Badge -->
-      <div class="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-sky-400 font-bold bg-neutral-900/80 px-3.5 py-1.5 rounded-full border border-sky-500/30">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Accessibility Startup &bull; AI-Assisted, Lexicon-First &bull; $500K&ndash;$1M Pre-Seed SAFE ($5M Cap)</span>
+  <!-- Slide 1 (S-1): Full-Screen Story Opening with Sound On by Default + Disclaimer -->
+  <section id="top" data-snap-section class="relative z-10 w-full h-screen min-h-[620px] max-h-[1080px] overflow-hidden bg-[#0f0f10]">
+    <video
+      id="goal-video"
+      loop
+      playsinline
+      preload="auto"
+      poster="assets/miracle_goal_poster.jpg"
+      class="absolute inset-0 w-full h-full object-cover block"
+      aria-label="Scene excerpt from Miracle on 34th Street (1994) showing a Deaf child lighting up when Santa signs back to her in ASL"
+    >
+      <source src="assets/miracle_34th_goal.mp4" type="video/mp4" />
+    </video>
+
+    <!-- Bottom fade blending seamlessly into #141415 page canvas -->
+    <div
+      class="absolute inset-0 pointer-events-none"
+      style="background: linear-gradient(to top, #141415 0%, rgba(20, 20, 21, 0.92) 22%, rgba(20, 20, 21, 0.42) 52%, rgba(20, 20, 21, 0.38) 100%);"
+    ></div>
+
+    <div class="relative z-10 h-full max-w-6xl mx-auto px-6 pb-10 sm:pb-12 pt-20 flex flex-col justify-between">
+      <!-- Sound-on Disclaimer Pill -->
+      <div class="flex justify-start">
+        <div id="sound-disclaimer" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#141415]/80 border border-[#e08b46]/45 backdrop-blur-md text-sm text-[#ededed]">
+          <svg class="w-4 h-4 text-[#e08b46] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="sound-disclaimer-text">Please experience this presentation with sound on.</span>
+        </div>
       </div>
-      
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        
-        <!-- Left: Core Thesis & Executive Overview -->
-        <div class="lg:col-span-6 space-y-5">
-          <div>
-            <span class="text-xs uppercase tracking-widest text-emerald-400 font-mono font-bold">ACCESSIBILITY INFRASTRUCTURE &bull; AI-ASSISTED</span>
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight-custom leading-none mt-2">
-              SAMMY.
-            </h1>
-            <h2 class="text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-emerald-400 font-bold tracking-tight mt-2">
-              Universal Bidirectional 3D Sign Language Infrastructure
-            </h2>
-            <p class="text-xs font-mono text-neutral-400 mt-2">Accessibility Startup Assisted by AI &bull; Bidirectional Foundation &bull; 27-DOF WebGL at 60 FPS &bull; Aviation Beachhead</p>
+
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="max-w-3xl space-y-3.5">
+          <div class="text-sm font-mono text-[#e08b46]">
+            Miracle on 34th Street (1994) &middot; Our Goal
           </div>
-          
-          <!-- Executive Brief Card -->
-          <div class="p-5 rounded-2xl bg-neutral-900/80 border border-neutral-800 text-neutral-300 space-y-3.5 text-xs sm:text-sm leading-relaxed">
-            <div class="p-3 rounded-xl bg-sky-950/40 border border-sky-500/30 text-sky-200 text-xs space-y-1">
-              <span class="font-bold text-white font-mono uppercase tracking-wider flex items-center gap-1.5">
-                <span>💬</span> Deaf Community Mandate &bull; Lexicon-First, Not Black-Box AI
-              </span>
-              <p class="text-[11px] leading-relaxed text-sky-200/90">
-                In our direct consultations with Deaf communities, the guidance was unanimous: <i>never rely on unconstrained black-box AI to generate our language.</i> Real accessibility requires structured linguistic lexicons (HamNoSys, ASL-LEX 2.0), precise spatial kinematics, and community-led audit. <b>SAMMY is an accessibility startup assisted by AI&mdash;not an AI video generator.</b> We use AI solely as an assisting compiler to parse announcements into verified physical gestures.
+          <h1 class="text-4xl sm:text-[54px] font-medium tracking-[-0.02em] leading-[1.06] text-[#ededed]">
+            That reaction on our users&rsquo; faces is the finish line
+          </h1>
+          <p class="text-base sm:text-lg text-[#d0d0d4] leading-relaxed">
+            When a Deaf child sees someone sign back fluently, their whole face lights up. Our prototype shows the start&mdash;this <strong class="text-[#ededed] font-medium">$989.65 round gets us 80%&ndash;90% closer</strong> to putting that fluency into clinics and schools.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            id="goal-audio-btn"
+            onclick="toggleHeroVideoSound()"
+            class="btn-secondary h-11 px-4 rounded-lg text-sm font-medium inline-flex items-center gap-2 bg-[#19191b]/90"
+          >
+            <span id="goal-audio-label">Sound on</span>
+          </button>
+          <a href="#what" class="btn-primary h-11 px-5 rounded-lg text-sm font-medium inline-flex items-center gap-2">
+            What we&rsquo;re building &darr;
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="relative z-10 flex-1 max-w-6xl mx-auto w-full px-6 pb-20 space-y-16">
+
+    <!-- Slide 2: What? (Dark Theme Matching Presentation + Gold "THE" + Direct Business Message) -->
+    <section id="what" data-snap-section class="snap-section pt-10 scroll-mt-20">
+      <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div class="lg:col-span-6 space-y-5 sun-safe-text">
+          <div class="text-sm font-mono text-[#f6b872]">What? &middot; Business, Not Charity</div>
+          <h2 class="text-3xl sm:text-5xl font-medium tracking-[-0.02em] leading-[1.1] text-[#ededed]">
+            We are building <span class="inline-block font-bold text-[#ffd275] text-[1.18em] tracking-tight" style="text-shadow: 0 2px 24px rgba(246, 184, 114, 0.35);">THE</span> sign language engine.
+          </h2>
+          <p class="text-base sm:text-lg text-[#d0d0d5] leading-relaxed">
+            This is not a charity project&mdash;it is a <strong class="text-[#ededed] font-medium">business for profit</strong>. Charity tools often expect users to settle for average or broken results. We respect our Deaf customers: they hold the final say on whether our engine is good enough.
+          </p>
+        </div>
+
+        <!-- 3 Matching Dark Principle Cards -->
+        <div class="lg:col-span-6 grid grid-cols-1 gap-4">
+          <div class="surface-card rounded-2xl p-5 flex items-start gap-4 border-[#e08b46]/40">
+            <span class="w-9 h-9 rounded-full bg-[#e08b46]/15 text-[#f6b872] border border-[#e08b46]/35 text-sm font-mono font-semibold flex items-center justify-center shrink-0">01</span>
+            <div>
+              <div class="text-base font-medium text-[#ededed]">Customers hold the final say</div>
+              <p class="text-sm text-[#b8b8be] mt-1 leading-relaxed">
+                Deaf users and paying clinics judge fluency directly&mdash;if it fails their bar, it doesn&rsquo;t ship.
               </p>
             </div>
-            <p>
-              While commercial airports represent our initial compliance-driven beachhead under <b>14 CFR &sect; 382.53(a)(3)</b>, <b>SAMMY is engineered as a universal, bidirectional 3D sign language infrastructure for any domain</b>&mdash;translating spoken language into continuous 3D sign and converting sign back to spoken text across aviation, healthcare, emergency services, and enterprise workplaces.
-            </p>
-            <p>
-              Over <b>70 million Deaf individuals</b> globally communicate primarily through visual-gestural sign language. In transit hubs, passengers can miss urgent gate changes because announcements are acoustic. Under federal law, carriers and airports share statutory liability to provide prompt access to the same flight information.
-            </p>
-            <p>
-              While black-box generative AI video models (diffusion, video LLMs) suffer from severe topological hallucinations&mdash;spawning phantom fingers, rubber-band bone stretching, and costing $0.15&ndash;$0.30 per query with 20-second latencies&mdash;<b>SAMMY compiles any sign into deterministic 3D motion running at 60 FPS directly in browser WebGL.</b>
-            </p>
-            <p>
-              By combining established linguistic frameworks (ASL-LEX 2.0, HamNoSys) with analytical inverse kinematics, SAMMY guarantees <b>invariant bone lengths (&Delta; = 0.000)</b>, sub-100&nbsp;ms latency, and $0.00 cloud inference costs. The application remains permanently free for Deaf travelers, while enterprise airports and carriers subscribe via B2B SaaS.
-            </p>
           </div>
 
-          <!-- Grounded Key Metrics Badges -->
-          <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono text-neutral-400">
-            <span class="px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
-              <strong class="text-white">Raise:</strong> $500K&ndash;$1M Pre-Seed SAFE ($5M Cap)
-            </span>
-            <span class="px-2.5 py-1 rounded bg-emerald-950/40 border border-emerald-800/60 text-emerald-300">
-              <strong class="text-white">Beachhead TAM:</strong> $234M ARR ($144M Gates + $90M ER)
-            </span>
-            <span class="px-2.5 py-1 rounded bg-sky-950/40 border border-sky-800/60 text-sky-300">
-              <strong class="text-white">1% Beachhead:</strong> $2.34M ARR (150 Gates + 50 ER)
-            </span>
-            <span class="px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 text-neutral-300">
-              <strong class="text-white">Runtime:</strong> 60 FPS Edge WebGL ($0 Cloud Cost)
-            </span>
+          <div class="surface-card rounded-2xl p-5 flex items-start gap-4">
+            <span class="w-9 h-9 rounded-full bg-white/5 text-[#ededed] border border-white/15 text-sm font-mono font-semibold flex items-center justify-center shrink-0">02</span>
+            <div>
+              <div class="text-base font-medium text-[#ededed]">No charity compromise</div>
+              <p class="text-sm text-[#b8b8be] mt-1 leading-relaxed">
+                Building for profit demands real engineering&mdash;we never ask Deaf users to settle for second-best.
+              </p>
+            </div>
           </div>
 
-          <!-- Action Links -->
-          <div class="flex flex-wrap items-center gap-4 pt-1">
-            <a href="#method" class="custom-link text-sm text-sky-400 hover:text-white">
-              <span class="text-lg font-bold leading-none">&rarr;</span>
-              <span class="link-text border-sky-400">Explore Our Method &amp; Kinematic Pipeline</span>
-            </a>
-            <a href="mailto:iniyandrews@gmail.com?subject=SAMMY%20Pre-Seed%20Inquiry" class="custom-link text-sm text-emerald-400 hover:text-white">
-              <span class="text-lg font-bold leading-none">&rarr;</span>
-              <span class="link-text border-emerald-400">Request 1-Page Teaser &amp; Call</span>
-            </a>
+          <div class="surface-card rounded-2xl p-5 flex items-start gap-4 border-[#4cc38a]/35">
+            <span class="w-9 h-9 rounded-full bg-[#4cc38a]/15 text-[#7de2b1] border border-[#4cc38a]/35 text-sm font-mono font-semibold flex items-center justify-center shrink-0">03</span>
+            <div>
+              <div class="text-base font-medium text-[#ededed]">Blind sign checks</div>
+              <p class="text-sm text-[#b8b8be] mt-1 leading-relaxed">
+                Captions stay hidden during testing so real understanding&mdash;not guesswork&mdash;proves it works.
+              </p>
+            </div>
           </div>
         </div>
-
-        <!-- Right: Interactive Live 60 FPS WebGL Digital Twin -->
-        <div class="lg:col-span-6 space-y-4">
-          
-          <!-- WebGL Container -->
-          <div class="relative w-full h-[480px] sm:h-[520px] bg-[#111111] border border-neutral-800 rounded-2xl overflow-hidden flex flex-col justify-between shadow-2xl">
-            
-            <!-- Top HUD Header -->
-            <div class="p-3.5 bg-[#151515]/95 border-b border-neutral-800 flex items-center justify-between z-10">
-              <div class="flex items-center gap-2">
-                <span class="relative flex h-2.5 w-2.5">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
-                <span class="text-xs font-mono font-bold tracking-tight text-emerald-400 uppercase flex items-center gap-1.5">
-                  Live 3D WebGL Digital Twin &bull; Not a Video
-                </span>
-                <span id="active-sign-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold transition-all">
-                  👋 SIGN: HELLO (GREETING)
-                </span>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 font-semibold hidden md:inline">
-                  SPEED: 0.4×
-                </span>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold hidden sm:inline">
-                  Δ = 0.000 (Rigid Bone)
-                </span>
-              </div>
-              <a href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:text-white transition font-semibold flex items-center gap-1">
-                <span>Fullscreen</span>
-                <span>&rarr;</span>
-              </a>
-            </div>
-
-            <!-- WebGL Iframe Embed -->
-            <div class="relative flex-1 w-full bg-[#0e0e11] min-h-[340px]">
-              <iframe id="hero-engine-frame" src="04_Procedural_Engine_PoC/anatomical_hand.html?nomodal" class="w-full h-full border-0 absolute inset-0" title="Live 3D Kinematics Synthesizer"></iframe>
-              <div class="absolute top-3 left-3 pointer-events-none z-10 flex items-center gap-2">
-                <div class="px-2.5 py-1 rounded-full bg-black/80 backdrop-blur-md border border-emerald-500/40 text-emerald-400 font-mono text-[10px] font-bold flex items-center gap-1.5 shadow-xl">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  REAL-TIME 3D SIMULATION &bull; NOT A VIDEO
-                </div>
-              </div>
-              <div class="absolute bottom-2.5 left-3 text-[10px] font-mono text-neutral-300 bg-black/80 px-3 py-1.5 rounded-lg pointer-events-none border border-neutral-700/80 backdrop-blur-md z-10 flex items-center gap-2 shadow-xl">
-                <span class="text-sky-400 font-bold text-xs">🔄</span>
-                <span><b>Click &amp; drag anywhere on canvas to rotate 360°</b> &bull; Scroll to zoom</span>
-              </div>
-            </div>
-
-            <!-- Interactive Control Strip -->
-            <div class="p-3 bg-[#151515]/95 border-t border-neutral-800 flex flex-col gap-2.5 z-10 text-xs">
-              <!-- 3D Camera Controls Row -->
-              <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-neutral-800/80">
-                <div class="flex items-center gap-1.5 font-mono text-[11px] overflow-x-auto py-0.5">
-                  <span class="text-[10px] uppercase font-bold text-sky-400 flex items-center gap-1 mr-1">
-                    <span>🎥</span> Camera:
-                  </span>
-                  <button id="hero-cam-front" onclick="setHeroCamera('front')" class="hero-cam-btn active px-2.5 py-1 rounded bg-sky-600 text-white font-semibold text-xs transition">
-                    Front View
-                  </button>
-                  <button id="hero-cam-iso" onclick="setHeroCamera('iso')" class="hero-cam-btn px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-xs transition">
-                    45° Isometric
-                  </button>
-                  <button id="hero-cam-profile" onclick="setHeroCamera('profile')" class="hero-cam-btn px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-xs transition">
-                    Side Profile
-                  </button>
-                  <button id="hero-cam-top" onclick="setHeroCamera('top')" class="hero-cam-btn px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-xs transition">
-                    Top Down
-                  </button>
-                  <button id="hero-btn-auto-rotate" onclick="toggleHeroAutoRotate()" class="hero-cam-btn px-3 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-xs transition flex items-center gap-1">
-                    <span>🔄</span> 360° Orbit (Turntable)
-                  </button>
-                </div>
-                <div class="text-[10px] font-mono text-neutral-400 flex items-center gap-1.5 hidden md:flex">
-                  <span>✦</span>
-                  <span>Production prototype &bull; 150 kinematic signs &bull; Co-articulated motion smoothing</span>
-                </div>
-              </div>
-
-              <!-- Quick Signs & Airport Mode Row -->
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
-                  <span class="text-[10px] uppercase font-bold text-neutral-400 mr-1">Signs:</span>
-                  <button id="btn-sign-hello" onclick="playHeroSign('hello')" class="px-2.5 py-1 rounded bg-sky-600 text-white font-medium text-xs transition">
-                    👋 Hello
-                  </button>
-                  <button id="btn-sign-thankyou" onclick="playHeroSign('thankyou')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    🙏 Thank You
-                  </button>
-                  <button id="btn-sign-water" onclick="playHeroSign('water')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    💧 Water
-                  </button>
-                  <button id="btn-sign-mother" onclick="playHeroSign('mother')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    👩 Mother
-                  </button>
-                  <button id="btn-sign-father" onclick="playHeroSign('father')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    👨 Father
-                  </button>
-                  <button id="btn-sign-work" onclick="playHeroSign('work')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    🔨 Work
-                  </button>
-                  <button id="btn-sign-me" onclick="playHeroSign('me')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    👉 Me
-                  </button>
-                  <button id="btn-sign-you" onclick="playHeroSign('you')" class="px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition">
-                    🫵 You
-                  </button>
-                </div>
-                
-                <div class="flex items-center gap-2">
-                  <button id="hero-kiosk-toggle-btn" onclick="toggleHeroKioskMode()" class="px-3 py-1.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-bold font-mono transition flex items-center gap-1.5 shadow-lg shadow-sky-950/40" title="Toggle Airport Gate Announcement Mode (14 CFR § 382.53(a)(3))">
-                    <span>✈️</span> Airport Gate (14 CFR &sect; 382.53)
-                  </button>
-                  <button id="ablation-toggle-btn" onclick="const win = document.getElementById('hero-engine-frame').contentWindow; win.setAblationMode(!win.isAblationActive); this.innerText = win.isAblationActive ? '⚠️ Baseline Active (Ablation)' : '⚡ Ablation Test'; this.className = win.isAblationActive ? 'px-3 py-1.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-bold font-mono transition' : 'px-3 py-1.5 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-bold font-mono transition';" class="px-3 py-1.5 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-bold font-mono transition">
-                    ⚡ Ablation Test
-                  </button>
-                </div>
-              </div>
-
-              <!-- Investor Phrase & Top 100 Words Test Bench Row -->
-              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-neutral-800/80">
-                <div class="flex-1 flex items-center bg-black/60 border border-neutral-700/80 rounded-lg px-2.5 py-1 focus-within:border-sky-500 transition">
-                  <span class="text-neutral-400 mr-2 text-xs">💬</span>
-                  <input type="text" id="hero-phrase-input" placeholder="Type any phrase or test top 100 English words (e.g. 'can you help me', 'how are you today', 'where is bathroom')..." class="bg-transparent text-white text-xs w-full outline-none font-mono placeholder:text-neutral-500" onkeydown="if(event.key==='Enter') playHeroCustomPhrase()" />
-                </div>
-                <button onclick="playHeroCustomPhrase()" class="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs font-mono transition flex items-center justify-center gap-1.5 shadow-lg shadow-sky-950/50 shrink-0">
-                  <span>⚡</span> Sign Phrase
-                </button>
-              </div>
-
-              <!-- Top 100 Investor Common Phrases Preset Chips -->
-              <div class="flex items-center gap-1.5 overflow-x-auto py-1 text-[11px] font-mono text-neutral-400 scrollbar-none">
-                <span class="text-[10px] uppercase font-bold text-sky-400 shrink-0 mr-1">Top Phrases:</span>
-                <button onclick="playHeroPhrase('can you help me')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"Can you help me"</button>
-                <button onclick="playHeroPhrase('how are you today')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"How are you today"</button>
-                <button onclick="playHeroPhrase('where is the bathroom please')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"Where is bathroom"</button>
-                <button onclick="playHeroPhrase('i want water please')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"I want water"</button>
-                <button onclick="playHeroPhrase('the train is late')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"The train is late"</button>
-                <button onclick="playHeroPhrase('we are happy to meet you')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"Happy to meet you"</button>
-                <button onclick="playHeroPhrase('what is your name')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"What is your name"</button>
-                <button onclick="playHeroPhrase('doctor please help now')" class="px-2 py-0.5 rounded bg-neutral-800/80 hover:bg-neutral-700 hover:text-white text-neutral-300 transition shrink-0">"Doctor please help"</button>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Quick Interactive Guide -->
-          <div class="glass-card rounded-2xl p-4 border border-neutral-800 text-xs space-y-2">
-            <div class="flex items-center justify-between border-b border-neutral-800/80 pb-2">
-              <span class="font-mono font-bold text-sky-400 uppercase text-[11px] flex items-center gap-1.5">
-                <span>💡</span> How to Inspect the Engine
-              </span>
-              <span class="text-[10px] font-mono text-neutral-400">WebGL 60 Hz PoC</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-neutral-300 text-[11px] leading-relaxed">
-              <div>
-                <strong class="text-white">1. Rotate &amp; Zoom:</strong> Click and drag to orbit 360°. Scroll to inspect hand-contact points and joint limits.
-              </div>
-              <div>
-                <strong class="text-white">2. Trigger Signs:</strong> Click buttons above to observe smooth circle-swivel elbow motion and zero bone stretching.
-              </div>
-              <div>
-                <strong class="text-white">3. Ablation Test:</strong> Click <span class="text-amber-300 font-semibold">⚡ Ablation Test</span> to see how unconstrained models dislocate fingers and drift off-target.
-              </div>
-            </div>
-          </div>
-
-        </div>
-
       </div>
     </section>
 
-    <!-- ==================== THE PROBLEM: TRANSIT BARRIERS & GENERATIVE AI FLAWS ==================== -->
-    <section id="problem" class="space-y-8 pt-8 border-t border-neutral-800 scroll-mt-20">
-      
-      <div class="space-y-2 max-w-3xl">
-        <div class="text-xs font-bold uppercase tracking-widest text-sky-400 font-mono">THE PROBLEM &bull; MANDATE &amp; LIMITS OF VIDEO AI</div>
-        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight-custom">
-          Why Public Transit Fails Deaf Travelers &mdash; And Why Video AI Can't Fix It.
-        </h2>
-        <p class="text-sm sm:text-base text-neutral-300 leading-relaxed">
-          The legal and operational breakdown at 15,000 U.S. airport boarding gates, and why generative video models fail in spatial physics.
-        </p>
-      </div>
+    <!-- Slide 3: How? (Scalene Triangle of 3 Systems + AI Director + Thinning Outward Chain) -->
+    <section id="difference" data-snap-section class="snap-section pt-10 border-t border-[rgba(237,237,237,0.08)] scroll-mt-20">
+      <div class="w-full space-y-6">
+        <div class="text-center max-w-4xl mx-auto space-y-3 sun-safe-text">
+          <h2 class="text-4xl sm:text-5xl font-medium tracking-[-0.02em] text-[#ededed]">
+            How?
+          </h2>
+          <p class="text-base sm:text-lg text-[#d0d0d5] leading-relaxed">
+            Three distinct systems work under one <span class="text-[#ededed] font-medium">AI Director</span> to adapt to any word in any context. Our <span class="text-[#f6b872]">procedural engine</span> stitches modular chunks of pre-recorded mocap data&mdash;handshape, path, and expression&mdash;to build any sign on the fly, while a <span class="text-[#ededed]">learned body system</span> adds natural weight shifts, rhythmic momentum, and organic follow-through. Our <span class="text-[#7de2b1]">skeleton-and-muscle world models</span> enforce true biomechanics to eliminate hallucinations completely&mdash;unlocking limitless visual worlds <a href="#breaking-the-box" class="text-[#e08b46] hover:underline whitespace-nowrap">next &rarr;</a>
+          </p>
+        </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-        
-        <!-- Card 1: The Commercial Aviation Information Gap -->
-        <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5 border-t-4 border-t-sky-500">
-          <div class="space-y-3.5">
-            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 text-xs font-mono font-semibold">
-              TRANSIT PROBLEM &bull; 14 CFR &sect; 382.53(a)(3)
+        <!-- Desktop Interactive Canvas: Scalene Triangle + Central Director + Thinning Outward Connections -->
+        <div class="hidden lg:block relative w-full max-w-6xl mx-auto h-[440px] surface-card rounded-2xl overflow-hidden">
+          <!-- Full-Canvas SVG Graph Layer (tuned to 1104px container width) -->
+          <svg viewBox="0 0 1104 440" class="absolute inset-0 w-full h-full pointer-events-none" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="scaleneEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#e08b46" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#4cc38a" stop-opacity="0.55" />
+              </linearGradient>
+              <radialGradient id="directorGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#e08b46" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#e08b46" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- Soft glow behind Director -->
+            <circle cx="374" cy="217" r="108" fill="url(#directorGlow)" />
+
+            <!-- Scalene Triangle Perimeter connecting the 3 Asymmetric Systems:
+                 V1 (164, 83), V2 (645, 158), V3 (317, 365) -->
+            <polygon
+              points="164,83 645,158 317,365"
+              stroke="url(#scaleneEdgeGrad)"
+              stroke-width="2"
+              stroke-dasharray="6 5"
+              fill="rgba(224,139,70,0.03)"
+            />
+
+            <!-- Director Control Rays (Thick command links to all 3 systems) -->
+            <line x1="374" y1="217" x2="180" y2="95" stroke="#e08b46" stroke-width="2.6" opacity="0.9" />
+            <line x1="374" y1="217" x2="625" y2="162" stroke="#e08b46" stroke-width="2.6" opacity="0.9" />
+            <line x1="374" y1="217" x2="322" y2="352" stroke="#4cc38a" stroke-width="2.6" opacity="0.9" />
+
+            <!-- Thinning Outward Chain Flowing Rightward From Triangle -> Horizon Ideas -->
+            <!-- Hop 1: Primary branches (width 2.0, opacity 0.72) -->
+            <path d="M 755 148 C 788 148, 792 98, 822 98" stroke="#e08b46" stroke-width="2.0" opacity="0.72" />
+            <path d="M 755 174 C 788 174, 794 220, 824 220" stroke="#4cc38a" stroke-width="2.0" opacity="0.68" />
+            <path d="M 468 368 C 615 368, 740 340, 822 340" stroke="#4cc38a" stroke-width="1.8" opacity="0.62" />
+
+            <!-- Hop 2: Thinner secondary branches (width 1.15, opacity 0.44) -->
+            <path d="M 962 96 C 982 96, 988 68, 1006 68" stroke="#e08b46" stroke-width="1.15" stroke-dasharray="4 3" opacity="0.44" />
+            <path d="M 962 110 C 984 110, 990 148, 1008 148" stroke="#e08b46" stroke-width="1.0" stroke-dasharray="4 3" opacity="0.38" />
+            <path d="M 964 222 C 986 222, 994 264, 1016 264" stroke="#4cc38a" stroke-width="1.0" stroke-dasharray="4 3" opacity="0.38" />
+
+            <!-- Hop 3: Whisper-thin outer filaments (width 0.55, opacity 0.2) -->
+            <line x1="1078" y1="68" x2="1102" y2="54" stroke="#e08b46" stroke-width="0.55" stroke-dasharray="2 3" opacity="0.22" />
+            <line x1="1082" y1="148" x2="1102" y2="160" stroke="#ededed" stroke-width="0.55" stroke-dasharray="2 3" opacity="0.18" />
+            <line x1="972" y1="340" x2="1096" y2="356" stroke="#4cc38a" stroke-width="0.55" stroke-dasharray="2 3" opacity="0.2" />
+          </svg>
+
+          <!-- Central AI Director Node -->
+          <div class="absolute left-[272px] top-[172px] w-[205px] rounded-xl bg-[#1c1a18] border-2 border-[#e08b46] px-4 py-3 text-center shadow-xl z-20">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[#f6b872]">Master Orchestrator</div>
+            <div class="text-base font-semibold text-[#ededed]">AI Director</div>
+            <div class="text-xs text-[#c4c4ca]">Controls all 3 systems as one</div>
+          </div>
+
+          <!-- Vertex 1 (Top-Left): Procedural Sign Engine -->
+          <div class="absolute left-[22px] top-[18px] w-[285px] surface-deep rounded-xl p-4 border-[#e08b46]/55 z-10">
+            <div class="flex items-center justify-between gap-2 mb-1 whitespace-nowrap">
+              <span class="text-xs font-mono text-[#e08b46]">01 &middot; ASSEMBLE</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#e08b46]/15 text-[#f6b872]">Now &rarr; Next</span>
             </div>
-            <h3 class="text-xl font-bold text-white tracking-tight">
-              Airport Information is Built for Hearing Passengers
-            </h3>
-            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              When a gate assignment changes or an urgent boarding announcement is made, it is broadcast via overhead audio. Deaf travelers can miss flights when announcements are acoustic.
-            </p>
-            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Under federal regulations (<b>14 CFR &sect; 382.53(a)(3)</b>), carriers and airport authorities that control gates share responsibility to provide passengers who identify as needing hearing assistance with prompt access to the same flight information.
-            </p>
-            <p class="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              Stationing certified human interpreters 24/7 across 15,000 domestic gates is financially and logistically impossible ($150+/hour with 48-hour advance booking windows). Automated visual infrastructure is the only scalable path.
+            <h3 class="text-base font-medium text-[#ededed]">Procedural Sign Engine</h3>
+            <p class="text-[13px] text-[#b8b8be] leading-snug mt-1">
+              Stitches pre-recorded mocap chunks&mdash;handshape, path, expression&mdash;for any sign.
             </p>
           </div>
-          <div class="pt-3 border-t border-neutral-800 text-xs font-mono text-neutral-400">
-            Mandate: Prompt access to the same flight information at all commercial gates
+
+          <!-- Vertex 2 (Middle-Right): Learned Body & Flow -->
+          <div class="absolute left-[518px] top-[98px] w-[255px] surface-deep rounded-xl p-4 border-white/20 z-10">
+            <div class="flex items-center justify-between gap-2 mb-1 whitespace-nowrap">
+              <span class="text-xs font-mono text-[#e08b46]">02 &middot; HUMANIZE</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-[#d0d0d5]">Next Layer</span>
+            </div>
+            <h3 class="text-base font-medium text-[#ededed]">Learned Body &amp; Flow</h3>
+            <p class="text-[13px] text-[#b8b8be] leading-snug mt-1">
+              Layers weight shifts, rhythmic momentum, and natural follow-through around hands.
+            </p>
+          </div>
+
+          <!-- Vertex 3 (Bottom-Center-Left): Skeleton & Muscle World Models -->
+          <div class="absolute left-[155px] top-[308px] w-[325px] surface-deep rounded-xl p-4 border-[rgba(76,195,138,0.5)] z-10">
+            <div class="flex items-center justify-between gap-2 mb-1 whitespace-nowrap">
+              <span class="text-xs font-mono text-[#4cc38a]">03 &middot; GROUND</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#4cc38a]/15 text-[#7de2b1]">Now &rarr; Next</span>
+            </div>
+            <h3 class="text-base font-medium text-[#ededed]">Skeleton &amp; Muscle World Models</h3>
+            <p class="text-[13px] text-[#b8b8be] leading-snug mt-1">
+              Eliminates anatomical hallucinations completely&mdash;and unlocks new worlds next.
+            </p>
+          </div>
+
+          <!-- Outward Branch Nodes (Progressively Smaller, Fainter, More Distant) -->
+          <a href="#breaking-the-box" class="absolute left-[820px] top-[76px] surface-deep/90 rounded-lg px-3 py-2 border border-[#e08b46]/35 hover:border-[#e08b46] transition-colors z-10 whitespace-nowrap">
+            <div class="text-xs font-medium text-[#ededed]">3D Visual Props &rarr;</div>
+            <div class="text-[11px] text-[#a1a1a6]">Planes &amp; objects appear</div>
+          </a>
+
+          <a href="#breaking-the-box" class="absolute left-[824px] top-[198px] surface-deep/85 rounded-lg px-3 py-2 border border-[#4cc38a]/30 hover:border-[#4cc38a] transition-colors z-10 whitespace-nowrap">
+            <div class="text-xs font-medium text-[#ededed]">Stylized Narrators</div>
+            <div class="text-[11px] text-[#a1a1a6]">Hermione / Hagrid traits</div>
+          </a>
+
+          <div class="absolute left-[822px] top-[318px] surface-deep/80 rounded-lg px-3 py-2 border border-white/10 z-10 opacity-85 whitespace-nowrap">
+            <div class="text-xs font-medium text-[#d0d0d5]">Two-Way Dialogue</div>
+            <div class="text-[11px] text-[#85858b]">Camera sign understanding</div>
+          </div>
+
+          <!-- Outer Wisps (Crisp Single Line, Inside Container) -->
+          <div class="absolute left-[1005px] top-[54px] rounded-md px-2.5 py-1 border border-white/10 bg-[#141415]/60 text-[11px] text-[#a1a1a6] opacity-55 blur-[0.4px] pointer-events-none whitespace-nowrap">
+            Storybooks
+          </div>
+          <div class="absolute left-[1008px] top-[134px] rounded-md px-2.5 py-1 border border-white/10 bg-[#141415]/50 text-[11px] text-[#a1a1a6] opacity-42 blur-[0.7px] pointer-events-none whitespace-nowrap">
+            Co-signers
+          </div>
+          <div class="absolute left-[1016px] top-[250px] rounded-md px-2.5 py-1 border border-white/10 bg-[#141415]/40 text-[11px] text-[#85858b] opacity-32 blur-[0.9px] pointer-events-none whitespace-nowrap">
+            + More
           </div>
         </div>
 
-        <!-- Card 2: Why Generative Video Models Fail -->
-        <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between space-y-5 border-t-4 border-t-amber-500">
-          <div class="space-y-3.5">
-            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-mono font-semibold">
-              TECHNOLOGY FLAW &bull; BLACK-BOX 2D GENERATION
-            </div>
-            <h3 class="text-xl font-bold text-white tracking-tight">
-              Why Black-Box Generative Video Fails
-            </h3>
-            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              Big Tech generative video models (diffusion, video LLMs) generate unconstrained 2D pixel grids. Because they lack an underlying anatomical skeleton, they frequently hallucinate: spawning extra knuckles, melting fingers together, and stretching bones.
-            </p>
-            <p class="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-              In sign language, spatial precision is grammar. A 2&nbsp;cm drift in hand location inverts the meaning of a sign (e.g., FATHER on the forehead vs. MOTHER on the chin). Hallucinated pixels produce linguistic gibberish.
-            </p>
-            <p class="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              Furthermore, streaming generative video to thousands of airport gate displays costs $0.15&ndash;$0.30 per query and incurs 15&ndash;30 second generation latencies. SAMMY eliminates server GPU streaming entirely by rendering locally in browser WebGL.
-            </p>
+        <!-- Mobile / Tablet Clean Stack Fallback -->
+        <div class="lg:hidden surface-card rounded-2xl p-5 space-y-4">
+          <div class="rounded-xl bg-[#1c1a18] border border-[#e08b46] p-4 text-center">
+            <div class="text-xs font-mono text-[#f6b872]">MASTER ORCHESTRATOR</div>
+            <div class="text-lg font-semibold text-[#ededed]">AI Director</div>
+            <div class="text-sm text-[#c4c4ca]">Controls all 3 systems together</div>
           </div>
-          <div class="pt-3 border-t border-neutral-800 text-xs font-mono text-neutral-400">
-            SAMMY Solution: Invariant bone lengths (&Delta; = 0.000) &bull; Sub-100ms response
+          <div class="grid grid-cols-1 gap-3">
+            <div class="surface-deep rounded-xl p-4 border-[#e08b46]/45">
+              <div class="text-xs font-mono text-[#e08b46]">01 &middot; Procedural Sign Engine</div>
+              <div class="text-sm text-[#c4c4ca] mt-1">Stitches pre-recorded mocap chunks&mdash;handshape, path, expression&mdash;for any sign.</div>
+            </div>
+            <div class="surface-deep rounded-xl p-4 border-white/15">
+              <div class="text-xs font-mono text-[#e08b46]">02 &middot; Learned Body &amp; Flow</div>
+              <div class="text-sm text-[#c4c4ca] mt-1">Layers weight shifts, rhythmic momentum, and natural follow-through around hands.</div>
+            </div>
+            <div class="surface-deep rounded-xl p-4 border-[#4cc38a]/45">
+              <div class="text-xs font-mono text-[#4cc38a]">03 &middot; Skeleton &amp; Muscle World Models</div>
+              <div class="text-sm text-[#c4c4ca] mt-1">Eliminates anatomical hallucinations completely and unlocks visual worlds next.</div>
+            </div>
           </div>
         </div>
-
       </div>
-
     </section>
 
-    <!-- ==================== OUR METHOD: TRIPARTITE ARCHITECTURE & COMMUNITY REVIEW ==================== -->
-    <section id="method" class="space-y-8 pt-8 border-t border-neutral-800 scroll-mt-20">
-      
-      <div class="space-y-2 max-w-3xl">
-        <div class="text-xs font-bold uppercase tracking-widest text-purple-400 font-mono">OUR METHOD &bull; TRIPARTITE ARCHITECTURE</div>
-        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight-custom">
-          The Tripartite Architecture: How SAMMY Translates Bidirectionally.
-        </h2>
-        <p class="text-sm sm:text-base text-neutral-300 leading-relaxed">
-          Sign language is a 4D spatial language that cannot be solved with flat text translation or unconstrained video diffusion. SAMMY decouples translation into three specialized engines:
-        </p>
-      </div>
-
-      <!-- 4 Core Pillars of Method: Tripartite Architecture + Community Review -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        
-        <!-- Pillar 1: 3D Kinematic Engine -->
-        <div class="glass-card rounded-xl p-5 space-y-3 border-t-2 border-t-sky-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold text-sky-400">PILLAR 01 &bull; LIVE PROTOTYPE</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-300">27-DOF WebGL</span>
-          </div>
-          <h4 class="text-base font-bold text-white">1. 3D Kinematic Engine</h4>
-          <p class="text-xs text-neutral-300 leading-relaxed">
-            Our live interactive prototype: A deterministic 27-DOF active skeletal rig that procedurally compiles text and phonological lexicons (HamNoSys, ASL-LEX 2.0) into exact, repeatable 3D joint movements with invariant bone lengths (&Delta; = 0.000) and zero hallucinations—requiring zero optical studio recording.
+    <!-- Slide 3 (S-4): Breaking the Box (Cascading Boxes Flowing Into Blurred Possibilities) -->
+    <section id="breaking-the-box" data-snap-section class="snap-section pt-10 border-t border-[rgba(237,237,237,0.08)] scroll-mt-20">
+      <div class="w-full space-y-5">
+        <div class="max-w-3xl space-y-1.5 sun-safe-text">
+          <h2 class="font-cursive-italic text-5xl sm:text-[64px] leading-[1.02] text-[#ededed]">
+            Breaking the Box
+          </h2>
+          <p class="text-xl font-medium text-[#f6b872]">
+            Why be limited by the real world&rsquo;s physics and restrictions?
           </p>
-          <div class="text-[10px] font-mono text-neutral-400 pt-1 border-t border-neutral-800">
-            Live interactive prototype (150 kinematic signs with continuous transition smoothing)
-          </div>
         </div>
 
-        <!-- Pillar 2: Neural Humanization -->
-        <div class="glass-card rounded-xl p-5 space-y-3 border-t-2 border-t-purple-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold text-purple-400">PILLAR 02 &bull; MILESTONE 2</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">Anti-Uncanny Valley</span>
-          </div>
-          <h4 class="text-base font-bold text-white">2. Neural Humanization</h4>
-          <p class="text-xs text-neutral-300 leading-relaxed">
-            Our next core milestone: Layers fluid micro-dynamics, facial Action Units, and expressive emotion over the physical skeleton. Directly eliminates the stiff, scary, robotic look of previous 3D avatars to cross the Uncanny Valley.
-          </p>
-          <div class="text-[10px] font-mono text-neutral-400 pt-1 border-t border-neutral-800">
-            Funded milestone: Facial grammar &amp; emotion
-          </div>
-        </div>
+        <!-- Cascading Card Grid With Progressive Downward Blur & Fade -->
+        <div class="relative pb-4">
+          <div class="space-y-4">
 
-        <!-- Pillar 3: Sign-to-Text Perception -->
-        <div class="glass-card rounded-xl p-5 space-y-3 border-t-2 border-t-emerald-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold text-emerald-400">PILLAR 03 &bull; MILESTONE 3</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300">Sign &rarr; Text</span>
-          </div>
-          <h4 class="text-base font-bold text-white">3. Video Reading (Perception)</h4>
-          <p class="text-xs text-neutral-300 leading-relaxed">
-            Our bidirectional expansion milestone: Reads consumer camera video to track 3D hands and facial markers in real time, translating continuous visual signing back into spoken text and audio.
-          </p>
-          <div class="text-[10px] font-mono text-neutral-400 pt-1 border-t border-neutral-800">
-            Funded milestone: Continuous sign recognition
-          </div>
-        </div>
+            <!-- Tier 1: Sharp Core Concepts (Staggered Cascade) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+              <!-- Card 1: Plane Appears -->
+              <div class="surface-card rounded-2xl p-5 flex flex-col justify-between gap-3.5">
+                <div class="surface-deep rounded-xl p-3.5 h-28 relative overflow-hidden flex items-center justify-between">
+                  <svg viewBox="0 0 360 110" class="w-full h-full" fill="none" aria-hidden="true">
+                    <path d="M 18 88 Q 130 84 275 26" stroke="#e08b46" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.7" />
+                    <g transform="translate(262, 12) rotate(-14)">
+                      <path d="M 0 18 L 54 14 L 72 20 L 52 24 L 0 24 Z" fill="#ededed" />
+                      <path d="M 22 15 L 40 2 L 48 15 Z" fill="#e08b46" />
+                      <path d="M 18 24 L 34 34 L 42 24 Z" fill="#a1a1a6" />
+                      <path d="M 4 18 L -4 6 L 12 18 Z" fill="#e08b46" />
+                    </g>
+                    <rect x="20" y="16" width="106" height="26" rx="6" fill="#222225" stroke="rgba(237,237,237,0.14)" />
+                    <text x="73" y="33" text-anchor="middle" fill="#ededed" font-size="12" font-family="JetBrains Mono, monospace">SIGN: PLANE</text>
+                  </svg>
+                </div>
+                <div class="space-y-1">
+                  <h3 class="text-lg font-medium text-[#ededed]">Visual worlds appear right on cue</h3>
+                  <p class="text-[15px] text-[#c4c4ca] leading-relaxed">
+                    Talking about a plane? One flies into the scene&mdash;explaining ideas visually and delighting children.
+                  </p>
+                </div>
+              </div>
 
-        <!-- Foundation: Deaf-Reviewed Co-Design -->
-        <div class="glass-card rounded-xl p-5 space-y-3 border-t-2 border-t-amber-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-mono font-bold text-amber-400">COMMUNITY &bull; LEADERSHIP</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300">$100K Budget</span>
-          </div>
-          <h4 class="text-base font-bold text-white">Deaf Co-Design &amp; Leadership</h4>
-          <p class="text-xs text-neutral-300 leading-relaxed">
-            As a hearing founder, building from the outside is not an option. $100,000 of our Pre-Seed round funds paid contracts with certified native Deaf linguists and the recruitment of a Deaf co-designer into core team leadership before commercial gate deployment.
-          </p>
-          <div class="text-[10px] font-mono text-neutral-400 pt-1 border-t border-neutral-800">
-            Participatory leadership &amp; linguistic audit
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Architectural Moat vs Incumbent Avatars -->
-      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-4 border border-sky-500/30 bg-gradient-to-br from-neutral-900/90 via-sky-950/20 to-neutral-900/90">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-3">
-          <div class="space-y-0.5">
-            <span class="text-xs font-mono font-bold text-sky-400 uppercase tracking-wider">ARCHITECTURAL MOAT &bull; ZERO OPTICAL STUDIOS &bull; ZERO LIVE CLOUD GPUS</span>
-            <h3 class="text-lg font-bold text-white">Why SAMMY Outperforms Incumbent Avatars on Margin &amp; Scalability</h3>
-          </div>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
-            95%+ Bandwidth &amp; Compute Reduction
-          </span>
-        </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs text-neutral-300">
-          <div class="p-4 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-2">
-            <div class="text-sky-400 font-bold font-mono uppercase text-[11px] flex items-center gap-1.5">
-              <span>🚫</span> Zero Optical Studio Recording
+              <!-- Card 2: Hermione vs Hagrid (Staggered downward on desktop) -->
+              <div class="surface-card rounded-2xl p-5 flex flex-col justify-between gap-3.5 lg:translate-y-4">
+                <div class="surface-deep rounded-xl p-3.5 h-28 grid grid-cols-2 gap-3.5">
+                  <div class="rounded-lg bg-[#19191b] border border-[rgba(237,237,237,0.1)] p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <span class="text-base font-medium text-[#ededed]">Hermione</span>
+                      <span class="w-2 h-2 rounded-full bg-[#e08b46]"></span>
+                    </div>
+                    <div class="space-y-0.5 text-xs text-[#b8b8be]">
+                      <div>Upright, poised stance</div>
+                      <div>Crisp, exact pacing</div>
+                    </div>
+                  </div>
+                  <div class="rounded-lg bg-[#19191b] border border-[rgba(237,237,237,0.1)] p-3 flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <span class="text-base font-medium text-[#ededed]">Hagrid</span>
+                      <span class="w-2 h-2 rounded-full bg-[#4cc38a]"></span>
+                    </div>
+                    <div class="space-y-0.5 text-xs text-[#b8b8be]">
+                      <div>Broad, booming gestures</div>
+                      <div>Warm, expressive sway</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <h3 class="text-lg font-medium text-[#ededed]">Characters stylize to match the narrator</h3>
+                  <p class="text-[15px] text-[#c4c4ca] leading-relaxed">
+                    Hermione and Hagrid sign the same story with completely distinct posture, energy, and expression.
+                  </p>
+                </div>
+              </div>
             </div>
-            <p class="leading-relaxed text-neutral-300">
-              Competitors spend hundreds of thousands booking actors in optical capture studios, locking them to narrow pre-recorded phrases. SAMMY mathematically compiles open-domain text into dynamic 3D sign directly from phonological parameters (HamNoSys, ASL-LEX 2.0)—no studio required.
-            </p>
-          </div>
-          
-          <div class="p-4 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-2">
-            <div class="text-emerald-400 font-bold font-mono uppercase text-[11px] flex items-center gap-1.5">
-              <span>⚡</span> Kilobyte JSON vs. Megabyte Video
+
+            <!-- Tier 2: Gently Softened Cascade -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch lg:pt-2">
+              <div class="surface-card rounded-2xl p-4 space-y-1.5 opacity-75 blur-[1px] select-none">
+                <div class="text-xs font-mono text-[#e08b46]">Scene Morphing</div>
+                <h3 class="text-base font-medium text-[#ededed]">Environments shift around the signer</h3>
+                <p class="text-sm text-[#a1a1a6]">
+                  Classrooms dissolve into deep oceans, solar systems, or storybook worlds mid-sentence.
+                </p>
+              </div>
+
+              <div class="surface-card rounded-2xl p-4 space-y-1.5 opacity-65 blur-[1.4px] lg:translate-y-4 select-none">
+                <div class="text-xs font-mono text-[#4cc38a]">Tactile Metaphors</div>
+                <h3 class="text-base font-medium text-[#ededed]">Abstract ideas become playable 3D objects</h3>
+                <p class="text-sm text-[#a1a1a6]">
+                  Fractions, heartbeats, and timelines scale and animate right between the signer&rsquo;s hands.
+                </p>
+              </div>
             </div>
-            <p class="leading-relaxed text-neutral-300">
-              Legacy avatars stream heavy pre-rendered MP4 video files over congested cellular or airport networks. SAMMY transmits only lightweight JSON kinematic trajectory tokens (~5 KB per announcement)—drastically slashing network latency and bandwidth expenses.
-            </p>
-          </div>
-          
-          <div class="p-4 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-2">
-            <div class="text-purple-400 font-bold font-mono uppercase text-[11px] flex items-center gap-1.5">
-              <span>🖥️</span> Zero Live Cloud GPU Rendering
+
+            <!-- Tier 3: Deeper Blur Cascade Fading Out ("Much more to come") -->
+            <div
+              class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch lg:pt-2 select-none pointer-events-none"
+              style="-webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.1) 88%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.1) 88%, rgba(0,0,0,0) 100%);"
+              aria-hidden="true"
+            >
+              <div class="surface-card rounded-2xl p-4 space-y-1 opacity-45 blur-[2.5px]">
+                <div class="text-xs font-mono text-[#e08b46]">Multi-Character Cast</div>
+                <div class="text-base font-medium text-[#ededed]">Two narrators signing in live dialogue</div>
+                <div class="text-sm text-[#a1a1a6]">Playful debates and roleplay stories...</div>
+              </div>
+              <div class="surface-card rounded-2xl p-4 space-y-1 opacity-35 blur-[3.5px] lg:translate-y-3">
+                <div class="text-xs font-mono text-[#4cc38a]">Stylized Art Modes</div>
+                <div class="text-base font-medium text-[#ededed]">Watercolor, clay, &amp; storybook worlds</div>
+                <div class="text-sm text-[#a1a1a6]">Tailored visuals for every age group...</div>
+              </div>
+              <div class="surface-card rounded-2xl p-4 space-y-1 opacity-25 blur-[4.5px] lg:translate-y-6">
+                <div class="text-xs font-mono text-[#a1a1a6]">Limitless Storytelling</div>
+                <div class="text-base font-medium text-[#ededed]">Any world our users imagine next</div>
+                <div class="text-sm text-[#a1a1a6]">Beyond static avatars and flat screens...</div>
+              </div>
             </div>
-            <p class="leading-relaxed text-neutral-300">
-              Competitors burn continuous cloud GPU instances (A100s) to render video streams. SAMMY renders 3D sign natively at 60 FPS in client WebGL directly on existing, low-power airport gate displays or mobile phones with zero ongoing cloud GPU fees.
-            </p>
+
+          </div>
+
+          <!-- Sharp Anchor Pill Floating Cleanly Above the Blur Fade -->
+          <div class="flex justify-center -mt-3 relative z-10">
+            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#19191b]/95 border border-[#e08b46]/40 text-sm font-mono text-[#ededed] shadow-lg backdrop-blur-md">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#e08b46]"></span>
+              Much more to come as our world models grow
+            </span>
           </div>
         </div>
       </div>
-
-      <!-- The Venture Asymmetry: 4-in-1 Investor Rationale -->
-      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-4 border border-emerald-500/30 bg-gradient-to-br from-neutral-900/90 via-emerald-950/20 to-neutral-900/90">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-3">
-          <div class="space-y-0.5">
-            <span class="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">INVESTOR THESIS &bull; VENTURE ASYMMETRY</span>
-            <h3 class="text-lg font-bold text-white">Why Back SAMMY at Pre-Seed: The 4-in-1 Venture Asymmetry</h3>
-          </div>
-          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold">
-            Bounded Risk &bull; Monopolistic Upside
-          </span>
-        </div>
-        
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-neutral-300">
-          <div class="p-3.5 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-1.5">
-            <span class="text-sky-400 font-bold font-mono uppercase text-[10px] flex items-center gap-1">
-              <span>🧬</span> 1. The Protocol Moat
-            </span>
-            <p class="text-[11px] leading-relaxed text-neutral-300">
-              Big Tech pours millions into pixel diffusion that hallucinates fingers. SAMMY builds the deterministic kinematic compiler protocol, establishing the global SDK standard for spatial sign language.
-            </p>
-          </div>
-          
-          <div class="p-3.5 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-1.5">
-            <span class="text-amber-400 font-bold font-mono uppercase text-[10px] flex items-center gap-1">
-              <span>⚖️</span> 2. Regulatory Lock-In
-            </span>
-            <p class="text-[11px] leading-relaxed text-neutral-300">
-              Airports and carriers face strict liability under 14 CFR &sect; 382.53(a)(3) for acoustic gate announcements, but have zero dynamic software to buy. Being first to compliance locks in the enterprise beachhead.
-            </p>
-          </div>
-          
-          <div class="p-3.5 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-1.5">
-            <span class="text-emerald-400 font-bold font-mono uppercase text-[10px] flex items-center gap-1">
-              <span>🔄</span> 3. Ava Portfolio Synergy
-            </span>
-            <p class="text-[11px] leading-relaxed text-neutral-300">
-              Enable backed Ava for auditory-to-text captions. SAMMY completes the stack for native visual-spatial sign language, creating an unassailable end-to-end accessibility portfolio.
-            </p>
-          </div>
-          
-          <div class="p-3.5 rounded-xl bg-neutral-950/60 border border-neutral-800/80 space-y-1.5">
-            <span class="text-purple-400 font-bold font-mono uppercase text-[10px] flex items-center gap-1">
-              <span>📈</span> 4. Valuation Asymmetry
-            </span>
-            <p class="text-[11px] leading-relaxed text-neutral-300">
-              At a $5M post-money SAFE cap, investors secure ground-floor ownership before our 500-phrase lexicon and live commercial airport trial re-rate SAMMY to a $20M+ Series A valuation.
-            </p>
-          </div>
-        </div>
-      </div>
-
     </section>
 
-    <!-- ==================== BEACHHEAD MARKET & BUSINESS MODEL ==================== -->
-    <section id="market" class="space-y-8 pt-8 border-t border-neutral-800 scroll-mt-20">
-      
-      <div class="space-y-2 max-w-3xl">
-        <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 font-mono">BEACHHEAD MARKET &bull; B2B SAAS ECONOMICS</div>
-        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight-custom">
-          $234M Initial Compliance-Driven Beachhead.
-        </h2>
-        <p class="text-sm sm:text-base text-neutral-300 leading-relaxed">
-          A bottom-up, compliance-driven enterprise model spanning commercial airline boarding gates ($144M) and acute healthcare triage ($90M).
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        
-        <!-- Left: Bottom-up Math (7 Cols) -->
-        <div class="lg:col-span-7 glass-card rounded-2xl p-6 sm:p-7 space-y-5">
-          <h3 class="text-xl font-bold text-white tracking-tight">
-            Bottom-Up Compliance Beachhead Modeling
-          </h3>
-          
-          <div class="space-y-3 text-xs sm:text-sm text-neutral-300 leading-relaxed">
-            <div class="p-3.5 rounded-xl bg-neutral-900/90 border border-neutral-800 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-white">15,000 U.S. Airline Boarding Gates (Est.)</span>
-                <p class="text-xs text-neutral-400">Modeled at $800 / gate / month recurring SaaS (14 CFR &sect; 382.53)</p>
-              </div>
-              <span class="font-mono text-sm font-bold text-sky-400">$144.0M ARR</span>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-neutral-900/90 border border-neutral-800 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-white">5,000 Acute Hospital ER Triage Desks (Est.)</span>
-                <p class="text-xs text-neutral-400">Modeled at $1,500 / desk / month recurring SaaS (ACA &sect; 1557 / ADA)</p>
-              </div>
-              <span class="font-mono text-sm font-bold text-emerald-400">$90.0M ARR</span>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-neutral-950 border border-sky-500/30 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-white">Combined Initial Beachhead TAM</span>
-                <p class="text-xs text-sky-300/80">Compliance-driven accessibility budgets (Transit + Healthcare)</p>
-              </div>
-              <span class="font-mono text-base font-bold text-sky-300">$234.0M ARR</span>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-neutral-900/90 border border-neutral-800 flex items-center justify-between">
-              <div>
-                <span class="font-bold text-white">1% Beachhead Penetration Sensitivity</span>
-                <p class="text-xs text-neutral-400">150 airline gates + 50 emergency room triage desks</p>
-              </div>
-              <span class="font-mono text-sm font-bold text-purple-300">$2.34M ARR</span>
-            </div>
-          </div>
-
-          <div class="p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-xs text-neutral-300">
-            <strong class="text-emerald-300">Free for Deaf Travelers:</strong> Consumer mobile apps and web viewers remain 100% free for Deaf users. Costs are borne entirely by enterprise airport operators and airlines, directly supporting the thesis of closing the disability wealth gap.
-          </div>
+    <!-- Slide 5: Build Plan (Progressive 3-Phase Roadmap to Deaf Validation) -->
+    <section id="plan" data-snap-section class="snap-section pt-10 border-t border-[rgba(237,237,237,0.08)] scroll-mt-20">
+      <div class="w-full space-y-8">
+        <div class="max-w-3xl space-y-3 sun-safe-text">
+          <div class="text-sm font-mono text-[#f6b872]">Build Plan &middot; $989.65 to Deaf Validation</div>
+          <h2 class="text-3xl sm:text-5xl font-medium tracking-[-0.02em] leading-[1.08] text-[#ededed]">
+            Core tech first&mdash;straight to Deaf validation
+          </h2>
+          <p class="text-base sm:text-lg text-[#d0d0d5] leading-relaxed">
+            This $1,000 grant funds the core technology needed to build a working MVP&mdash;letting us put Sammy confidently in front of Deaf signers for real-world validation and continuous iteration.
+          </p>
         </div>
 
-        <!-- Right: $1M Use of Funds & Milestones (5 Cols) -->
-        <div class="lg:col-span-5 glass-card rounded-2xl p-6 sm:p-7 space-y-4 flex flex-col justify-between">
+        <!-- Connected 3-Stage Progressive Track -->
+        <div class="space-y-4">
+          <!-- Milestone Connector Bar (Desktop) -->
+          <div class="hidden lg:grid grid-cols-3 items-center px-6 relative" aria-hidden="true">
+            <div class="absolute left-12 right-12 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-[#e08b46] via-[#f6b872] to-[#4cc38a]/75"></div>
+            <div class="relative z-10 flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-[#e08b46] text-[#111112] text-sm font-mono font-semibold flex items-center justify-center shadow">1</span>
+              <span class="px-2.5 py-0.5 rounded bg-[#141415]/90 text-xs font-mono text-[#f6b872]">Build MVP</span>
+            </div>
+            <div class="relative z-10 flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-[#ededed] text-[#111112] text-sm font-mono font-semibold flex items-center justify-center shadow">2</span>
+              <span class="px-2.5 py-0.5 rounded bg-[#141415]/90 text-xs font-mono text-[#ededed]">Blind Deaf Gate</span>
+            </div>
+            <div class="relative z-10 flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-[#4cc38a] text-[#111112] text-sm font-mono font-semibold flex items-center justify-center shadow">3</span>
+              <span class="px-2.5 py-0.5 rounded bg-[#141415]/90 text-xs font-mono text-[#7de2b1]">Iterate &amp; Scale</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+            <!-- Stage 1 -->
+            <div class="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4 border-t-2 border-t-[#e08b46]">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-[#e08b46]">Phase 01 &middot; Core Engine</span>
+                  <span class="text-[#ededed]">$489.65</span>
+                </div>
+                <h3 class="text-xl font-medium text-[#ededed]">Build the MVP Architecture</h3>
+                <p class="text-[15px] text-[#c4c4ca] leading-relaxed">
+                  Unifies the anatomical rig, trains the learned body layer on RunPod GPUs ($367.45), and wires Gemini 4 orchestration ($122.20).
+                </p>
+              </div>
+              <div class="surface-deep rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#a1a1a6] flex items-center justify-between">
+                <span>Skeletal Rig + Motion + Director</span>
+                <span class="text-[#f6b872]">Core</span>
+              </div>
+            </div>
+
+            <!-- Stage 2 (Primary Gate) -->
+            <div class="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4 border border-[#e08b46]/55 bg-[#1c1a18]/90 shadow-xl">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-[#f6b872]">Phase 02 &middot; Real-World Proof</span>
+                  <span class="text-[#f6b872]">$400.00</span>
+                </div>
+                <h3 class="text-xl font-medium text-[#ededed]">Blind Deaf Validation</h3>
+                <p class="text-[15px] text-[#d0d0d5] leading-relaxed">
+                  Places the MVP before fluent Deaf reviewers with captions masked (80 blind phrases) so real comprehension decides what ships.
+                </p>
+              </div>
+              <div class="surface-deep rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#f6b872] flex items-center justify-between">
+                <span>16.00 hrs @ $25.00/hr</span>
+                <span>Release Veto</span>
+              </div>
+            </div>
+
+            <!-- Stage 3 -->
+            <div class="surface-card rounded-2xl p-6 flex flex-col justify-between gap-4 border-t-2 border-t-[#4cc38a]">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span class="text-[#4cc38a]">Phase 03 &middot; Continuous Loop</span>
+                  <span class="text-[#ededed]">$100.00 Buffer</span>
+                </div>
+                <h3 class="text-xl font-medium text-[#ededed]">Iterate from Deaf Feedback</h3>
+                <p class="text-[15px] text-[#c4c4ca] leading-relaxed">
+                  Turns blind audit notes directly into targeted fixes&mdash;hardening clarity before unlocking visual worlds and two-way dialogue.
+                </p>
+              </div>
+              <div class="surface-deep rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#7de2b1] flex items-center justify-between">
+                <span>Audit &rarr; Refine &rarr; Expand</span>
+                <a href="#milestone" class="text-[#e08b46] hover:underline">Ledger &rarr;</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5 (S-2): Repositioned Interactive 3D Prototype -->
+    <section id="demo" data-snap-section class="snap-section pt-10 border-t border-[rgba(237,237,237,0.08)] scroll-mt-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center w-full">
+      <div class="lg:col-span-5 space-y-6">
+        <div class="inline-flex items-center gap-2 text-sm font-mono text-[#a1a1a6]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" aria-hidden="true"></span>
+          <span id="engine-mode-label">AI Director &middot; Anatomical Rig + 72 Face Shapes &middot; 60 FPS</span>
+        </div>
+
+        <div class="space-y-3.5">
+          <h2 class="text-3xl sm:text-[42px] font-medium tracking-[-0.02em] leading-[1.08] text-[#ededed]">
+            Sammy is learning to sign&mdash;with Deaf teachers fixing every mistake
+          </h2>
+          <p class="text-base sm:text-[17px] text-[#b8b8be] leading-relaxed">
+            Like a child learning a first language, Sammy still pauses and makes real mistakes today. Try any phrase right here.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a id="hero-studio-link" href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="btn-primary h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center gap-2">
+            Launch 3D Sign Studio
+          </a>
+          <a href="#milestone" class="btn-secondary h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center">
+            Exact $989.65 budget &rarr;
+          </a>
+        </div>
+
+        <!-- Clean Architecture Metrics -->
+        <dl class="grid grid-cols-3 gap-4 pt-6 border-t border-[rgba(237,237,237,0.08)]">
           <div>
-            <div class="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <span class="text-xs font-mono font-bold text-emerald-400 uppercase">USE OF FUNDS &bull; $500K&ndash;$1M PRE-SEED (SAFE, $5M CAP)</span>
-              <span class="text-[10px] font-mono text-neutral-400">18&ndash;24 Month Runway</span>
-            </div>
-            
-            <div class="space-y-2.5 mt-3 text-xs text-neutral-300 font-mono">
-              <div class="flex justify-between items-center py-1 border-b border-neutral-900">
-                <span class="text-neutral-400">Core Engineering &amp; Founder:</span>
-                <span class="text-white font-semibold">$350,000</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-neutral-900">
-                <span class="text-neutral-400">Deaf Reviewers &amp; Linguistics:</span>
-                <span class="text-emerald-400 font-semibold">$100,000</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-neutral-900">
-                <span class="text-neutral-400">3D Assets, Rigging &amp; Facial:</span>
-                <span class="text-sky-400 font-semibold">$150,000</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-neutral-900">
-                <span class="text-neutral-400">Airport Pilot &amp; Hardware:</span>
-                <span class="text-purple-400 font-semibold">$150,000</span>
-              </div>
-              <div class="flex justify-between items-center py-1">
-                <span class="text-neutral-400">IP, Legal &amp; Reserve Buffer:</span>
-                <span class="text-amber-400 font-semibold">$250,000</span>
-              </div>
-            </div>
+            <dt class="text-sm text-[#85858b]">Hand &amp; body DOFs</dt>
+            <dd class="text-2xl font-medium text-[#ededed] mt-1">40-DOF</dd>
           </div>
+          <div>
+            <dt class="text-sm text-[#85858b]">Facial shapes</dt>
+            <dd class="text-2xl font-medium text-[#ededed] mt-1">72</dd>
+          </div>
+          <div>
+            <dt class="text-sm text-[#85858b]">Exact round need</dt>
+            <dd class="text-2xl font-medium text-[#e08b46] mt-1">$989.65</dd>
+          </div>
+        </dl>
+      </div>
 
-          <div class="p-3.5 rounded-xl bg-neutral-900/90 border border-neutral-800 space-y-1.5 text-xs">
-            <span class="font-bold text-white text-[11px] uppercase tracking-wider text-sky-400 font-mono">Key Milestone Objectives:</span>
-            <ul class="space-y-1 text-neutral-300 text-[11px] leading-relaxed">
-              <li>&bull; Build a Deaf-reviewed lexicon of 500 airport phrases.</li>
-              <li>&bull; Integrate facial Action Units and non-manual grammar.</li>
-              <li>&bull; Complete first live commercial airport gate trial.</li>
-            </ul>
+      <!-- Interactive Context + Gloss + 3D Stage -->
+      <div id="workbench" class="lg:col-span-7 surface-card rounded-2xl overflow-hidden scroll-mt-24">
+        <!-- Stage Top Toolbar -->
+        <div class="px-4 py-3 border-b border-[rgba(237,237,237,0.08)] flex flex-wrap items-center justify-between gap-2 bg-[#141415]">
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span class="text-[#a1a1a6]" id="stage-source-badge">AI Director &middot; Anatomical Rig</span>
+            <span class="text-[#85858b]">&middot;</span>
+            <span class="text-[#ededed]" id="active-sign-badge">INTRO</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Camera presets">
+            <button type="button" id="cam-btn-front" onclick="setDemoCamera('front')" class="cam-control is-active h-7 px-2 rounded-md text-xs font-mono">Front</button>
+            <button type="button" id="cam-btn-hands" onclick="setDemoCamera('hands')" class="cam-control h-7 px-2 rounded-md text-xs font-mono">Hands</button>
+            <button type="button" id="cam-btn-quarter" onclick="setDemoCamera('quarter')" class="cam-control h-7 px-2 rounded-md text-xs font-mono">45&deg;</button>
+            <button type="button" id="cam-btn-side" onclick="setDemoCamera('side')" class="cam-control h-7 px-2 rounded-md text-xs font-mono">Side</button>
           </div>
         </div>
 
-      </div>
+        <!-- Signature Moment: Live English -> ASL Syntax & Prosody Bar -->
+        <div class="px-4 py-3 border-b border-[rgba(237,237,237,0.08)] bg-[#19191b] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Context mode">
+              <span class="text-xs text-[#85858b] mr-1">Context</span>
+              <button type="button" data-ctx="conversation" onclick="setDemoContext('conversation')" class="ctx-pill pill-control is-active h-7 px-2.5 rounded-md text-xs">Conversation</button>
+              <button type="button" data-ctx="question" onclick="setDemoContext('question')" class="ctx-pill pill-control h-7 px-2.5 rounded-md text-xs">Question</button>
+              <button type="button" data-ctx="urgent" onclick="setDemoContext('urgent')" class="ctx-pill pill-control h-7 px-2.5 rounded-md text-xs">Urgent ER</button>
+              <button type="button" data-ctx="teaching" onclick="setDemoContext('teaching')" class="ctx-pill pill-control h-7 px-2.5 rounded-md text-xs">Teaching</button>
+            </div>
 
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Emotion prosody and learner pacing">
+              <span class="text-xs text-[#85858b] mr-1">Tone</span>
+              <button type="button" data-emo="neutral" onclick="setDemoEmotion('neutral')" class="emo-pill pill-control is-active h-7 px-2 rounded-md text-xs">Neutral</button>
+              <button type="button" data-emo="questioning" onclick="setDemoEmotion('questioning')" class="emo-pill pill-control h-7 px-2 rounded-md text-xs">Questioning</button>
+              <button type="button" data-emo="urgent" onclick="setDemoEmotion('urgent')" class="emo-pill pill-control h-7 px-2 rounded-md text-xs">Urgent</button>
+              <button type="button" data-emo="happy" onclick="setDemoEmotion('happy')" class="emo-pill pill-control h-7 px-2 rounded-md text-xs">Warm</button>
+              <button type="button" id="learner-pill" onclick="toggleDemoLearner()" class="pill-control is-active h-7 px-2 rounded-md text-xs font-mono" title="Shows Sammy pausing briefly to recall harder sign shifts">Recall on</button>
+            </div>
+          </div>
+
+          <div class="surface-deep rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs font-mono">
+            <div class="text-[#ededed] truncate" id="gloss-output">
+              ASL: TODAY HELLO WE HAPPY MEET MY GOOD FRIEND
+            </div>
+            <div class="text-[#e08b46] shrink-0" id="gloss-rule">
+              Time-topic first &middot; Dropped: ARE, TO
+            </div>
+          </div>
+        </div>
+
+        <!-- Embedded Live 3D WebGL Viewport -->
+        <div class="relative w-full h-[400px] sm:h-[440px] bg-[#141415]">
+          <iframe
+            id="hero-engine-frame"
+            src="about:blank"
+            class="w-full h-full border-0"
+            title="Sammy interactive 3D sign language renderer"
+            loading="eager"
+          ></iframe>
+          <div id="orbit-hint" class="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-[#141415]/85 border border-[rgba(237,237,237,0.12)] text-xs font-mono text-[#a1a1a6] pointer-events-none">
+            Drag to orbit 360&deg;
+          </div>
+        </div>
+
+        <!-- Phrase Selector & Custom Input -->
+        <div class="p-4 bg-[#141415] border-t border-[rgba(237,237,237,0.08)] space-y-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sample real-world phrases">
+            <span class="text-xs text-[#85858b] mr-1">Scenarios</span>
+            <button type="button" data-phrase="Hello we are happy to meet my good friend today" data-ctx="conversation" data-emo="happy" onclick="selectScenario(this)" class="sign-chip pill-control is-active h-8 px-3 rounded-md text-xs">Happy greeting</button>
+            <button type="button" data-phrase="Where is the bathroom today?" data-ctx="question" data-emo="questioning" onclick="selectScenario(this)" class="sign-chip pill-control h-8 px-3 rounded-md text-xs">Where is bathroom</button>
+            <button type="button" data-phrase="Help doctor hospital pain now please" data-ctx="urgent" data-emo="urgent" onclick="selectScenario(this)" class="sign-chip pill-control h-8 px-3 rounded-md text-xs">ER emergency</button>
+            <button type="button" data-phrase="Yesterday father help me find good doctor" data-ctx="teaching" data-emo="neutral" onclick="selectScenario(this)" class="sign-chip pill-control h-8 px-3 rounded-md text-xs">Slow teaching</button>
+          </div>
+
+          <form onsubmit="event.preventDefault(); submitCustomPhrase();" class="flex gap-2">
+            <label for="custom-phrase-input" class="sr-only">Enter an English sentence to compile into ASL and sign</label>
+            <input
+              id="custom-phrase-input"
+              type="text"
+              placeholder="Type English text (e.g., where is the doctor tomorrow)"
+              class="flex-1 h-10 px-3 rounded-lg surface-raised text-sm text-[#ededed] placeholder:text-[#85858b]"
+            />
+            <button type="submit" class="btn-primary h-10 px-4 rounded-lg text-sm font-medium shrink-0">
+              Compile &amp; sign
+            </button>
+          </form>
+        </div>
+      </div>
+      </div>
     </section>
 
-    <!-- ==================== FOUNDER & CONTACT ==================== -->
-    <section id="contact" class="space-y-6 pt-8 border-t border-neutral-800 scroll-mt-20">
-      
-      <div class="glass-card rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 border-l-4 border-l-sky-500">
-        <div class="space-y-2 text-center md:text-left">
-          <div class="text-xs font-mono font-bold text-sky-400 uppercase">FOUNDER &bull; DIRECT CONTACT</div>
-          <h3 class="text-2xl font-bold text-white tracking-tight">Iniyan Andrews Joseph</h3>
-          <p class="text-xs sm:text-sm text-neutral-300 max-w-xl leading-relaxed">
-            Founder &bull; SAMMY Technologies. Raising $500K&ndash;$1M Pre-Seed on a post-money SAFE ($5M cap) to retire our three biggest unknowns: building a Deaf-reviewed lexicon of 500 airport phrases, integrating facial grammar, and deploying a first commercial airport gate trial.
+    <!-- Slide 7 (S-6): Cent-Precise Budget & Builder -->
+    <section id="milestone" data-snap-section class="snap-section pt-10 border-t border-[rgba(237,237,237,0.08)] scroll-mt-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch w-full">
+      <!-- Cent-Exact Milestone Ledger (7 cols) -->
+      <div class="lg:col-span-7 surface-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+        <div class="space-y-2">
+          <div class="text-sm font-mono text-[#e08b46]">Milestone Budget &middot; Direct Compute &amp; Review</div>
+          <h2 class="text-3xl font-medium text-[#ededed]">$989.65 milestone budget</h2>
+          <p class="text-base text-[#b8b8be]">
+            Every dollar funds GPU training, API inference, and blind Deaf evaluation at live December 2026 rates&mdash;with $0.00 in personal overhead.
           </p>
-          <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2 text-xs font-mono">
-            <a href="mailto:iniyandrews@gmail.com" class="text-sky-400 hover:underline flex items-center gap-1">
-              <span>✉️</span> iniyandrews@gmail.com
-            </a>
-            <a href="https://www.linkedin.com/in/iniyandrews" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline flex items-center gap-1">
-              <span>💼</span> linkedin.com/in/iniyandrews
-            </a>
-            <a href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="text-neutral-400 hover:text-white flex items-center gap-1">
-              <span>🚀</span> Interactive 3D Studio
-            </a>
-          </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-center gap-3 shrink-0">
-          <a href="mailto:iniyandrews@gmail.com?subject=SAMMY%20Pre-Seed%20Meeting" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs tracking-tight transition shadow-lg shadow-sky-600/30">
-            Schedule a Demo / Meeting
-          </a>
-          <a href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-700 font-semibold text-xs transition">
-            Launch 3D Studio &rarr;
-          </a>
+        <div class="surface-deep rounded-xl divide-y divide-[rgba(237,237,237,0.08)]">
+          <div class="p-3.5 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-base text-[#ededed]">Deaf ASL Blind Review Board</div>
+              <div class="text-[13px] font-mono text-[#85858b]">16.00 hrs &times; $25.00/hr (80 blind phrases @ $5.00)</div>
+            </div>
+            <span class="text-lg font-mono font-medium text-[#ededed] shrink-0">$400.00</span>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-base text-[#ededed]">RunPod GPU Rent &amp; Network Volume</div>
+              <div class="text-[13px] font-mono text-[#85858b]">210h A100 @$1.39 ($291.90) + 180h 4090 @$0.34 ($61.20) + 205GB @$0.07 ($14.35)</div>
+            </div>
+            <span class="text-lg font-mono font-medium text-[#ededed] shrink-0">$367.45</span>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-base text-[#ededed]">Gemini 4 Pay-As-You-Go API (Hydrogen, Neon &amp; Carbon)</div>
+              <div class="text-[13px] font-mono text-[#85858b]">Hydrogen $45.90 ($1.50/$7.50) + Neon $48.90 ($3/$15) + Carbon $27.40 ($4/$20)</div>
+            </div>
+            <span class="text-lg font-mono font-medium text-[#ededed] shrink-0">$122.20</span>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-4">
+            <div>
+              <div class="text-base text-[#ededed]">Miscellaneous Runway Buffer</div>
+              <div class="text-[13px] font-mono text-[#85858b]">Spot interruptions, retries &amp; unexpected edge-case runs</div>
+            </div>
+            <span class="text-lg font-mono font-medium text-[#ededed] shrink-0">$100.00</span>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-4 text-sm font-mono text-[#85858b]">
+            <span>Personal salary, rent &amp; overhead</span>
+            <span>$0.00</span>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-4 bg-[#19191b]">
+            <span class="text-base font-medium text-[#ededed]">Exact Total Needed</span>
+            <span class="text-2xl font-mono font-medium text-[#e08b46]">$989.65</span>
+          </div>
         </div>
       </div>
 
+      <!-- Builder & Deaf Collaborator Invite (5 cols) -->
+      <div class="lg:col-span-5 surface-card rounded-2xl p-6 flex flex-col justify-between gap-6">
+        <div class="space-y-3">
+          <div class="text-sm font-mono text-[#85858b]">Builder</div>
+          <h2 class="text-2xl font-medium text-[#ededed]">Iniyan Andrews Joseph</h2>
+          <p class="text-base text-[#b8b8be] leading-relaxed">
+            M.Sc. Computer Science (Data Science), working on RL and 3D kinematics. Built Sammy after watching ER staff struggle to communicate with a Deaf patient.
+          </p>
+        </div>
+
+        <div class="space-y-2.5">
+          <a href="mailto:iniyandrews@gmail.com?subject=Sammy%203D%20Sign%20Systems%20Collaboration" class="btn-primary w-full h-11 rounded-lg text-base font-medium flex items-center justify-center">
+            iniyandrews@gmail.com
+          </a>
+          <div class="grid grid-cols-2 gap-2.5">
+            <a href="https://github.com/Joeytribb/sign-language-kinematics" target="_blank" rel="noopener noreferrer" class="btn-secondary h-10 rounded-lg text-sm font-medium flex items-center justify-center">
+              GitHub Repo
+            </a>
+            <a href="https://www.linkedin.com/in/iniyandrews" target="_blank" rel="noopener noreferrer" class="btn-secondary h-10 rounded-lg text-sm font-medium flex items-center justify-center">
+              LinkedIn
+            </a>
+          </div>
+        </div>
+      </div>
+      </div>
     </section>
 
   </main>
 
-  <!-- ==================== MINIMAL CLEAN FOOTER ==================== -->
-  <footer class="border-t border-neutral-800 bg-[#0a0a0a] py-8 mt-20 text-xs text-neutral-500">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-2">
-        <span class="text-white font-bold">SAMMY</span>
-        <span>&bull;</span>
-        <span>Deterministic 3D Sign Language Infrastructure</span>
-      </div>
-      <div class="text-neutral-500 text-[11px]">
-        &copy; 2026 SAMMY Technologies. All Rights Reserved. &bull; 14 CFR &sect; 382.53(a)(3) Compliance
-      </div>
-      <div>
-        <a href="#top" class="text-neutral-400 hover:text-white transition">Back to Top &uarr;</a>
+  <!-- Quiet Footer -->
+  <footer class="relative z-10 border-t border-[rgba(237,237,237,0.08)] py-6 text-sm text-[#85858b]">
+    <div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>Sammy &middot; Open-Core 3D Sign Language Systems</div>
+      <div class="flex items-center gap-5">
+        <a id="footer-studio-link" href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="hover:text-[#ededed] transition-colors">Full Studio</a>
+        <a href="https://github.com/Joeytribb/sign-language-kinematics" target="_blank" rel="noopener noreferrer" class="hover:text-[#ededed] transition-colors">GitHub</a>
+        <a href="#top" class="hover:text-[#ededed] transition-colors">Top</a>
       </div>
     </div>
   </footer>
 
-  <!-- ==================== JAVASCRIPT CONTROLLERS ==================== -->
   <script>
-    // ==========================================
-    // HERO 3D ENGINE DISPLAY INITIALIZER & GREETING
-    // Ensures the 3D anatomical hand & arm is 100% unobstructed,
-    // centered, slowed down to deliberate 40% (0.4x) speed,
-    // and automatically signs a greeting ("HELLO") on first load.
-    // ==========================================
-    let greetingTriggered = false;
+    const ASL_DROP = new Set(['A', 'AN', 'THE', 'IS', 'AM', 'ARE', 'WAS', 'WERE', 'BE', 'BEEN', 'BEING', 'TO', 'OF', 'AS', 'FOR', 'DO', 'DOES']);
+    const TIME_TOPICS = new Set(['YESTERDAY', 'TODAY', 'TOMORROW', 'MORNING', 'AFTERNOON', 'NIGHT', 'NOW', 'ALWAYS', 'LATE']);
+    const WH_WORDS = new Set(['WHERE', 'WHAT', 'WHO', 'WHEN', 'WHY', 'HOW', 'WHICH']);
+    const URGENT_FOCUS = new Set(['HELP', 'DOCTOR', 'NURSE', 'HOSPITAL', 'DANGER', 'FIRE', 'STOP', 'HURT', 'PAIN', 'NOW', 'WATER', 'BREATHE']);
 
-    function setFrameSpeed(frame, speed = 0.4) {
-      try {
-        const doc = frame.contentDocument || frame.contentWindow.document;
-        if (doc) {
-          const slider = doc.getElementById('speed-slider');
-          if (slider && parseFloat(slider.value) !== speed) {
-            slider.value = speed;
-            slider.dispatchEvent(new Event('input'));
-          }
-        }
-      } catch (e) {}
-    }
+    let activeState = {
+      phrase: 'Hello we are happy to meet my good friend today',
+      context: 'conversation',
+      emotion: 'neutral',
+      camera: 'front',
+      scene: 'atelier',
+      learnerMode: true,
+      usingStudio: false,
+    };
 
-    function playHeroSign(name) {
-      const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow) {
-        if (typeof frame.contentWindow.executeAslSearch === 'function') {
-          frame.contentWindow.executeAslSearch(name);
-        } else if (typeof frame.contentWindow.loadUniversalPreset === 'function') {
-          setFrameSpeed(frame, 0.4);
-          frame.contentWindow.loadUniversalPreset(name);
-        }
-      }
-      const badge = document.getElementById('active-sign-badge');
-      if (badge) {
-        const labels = {
-          hello: '👋 SIGN: HELLO (GREETING)',
-          thankyou: '🙏 SIGN: THANK YOU',
-          water: '💧 SIGN: WATER (2× TAP)',
-          mother: '👩 SIGN: MOTHER (CHIN)',
-          father: '👨 SIGN: FATHER (FOREHEAD)',
-          work: '🔨 SIGN: WORK (ASYMMETRIC)',
-          me: '👉 SIGN: ME (STERNUM)',
-          you: '🫵 SIGN: YOU (FAR REACH)'
-        };
-        badge.innerText = labels[name] || `SIGN: ${name.toUpperCase()}`;
-      }
-      document.querySelectorAll('[id^="btn-sign-"]').forEach(btn => {
-        if (btn.id === `btn-sign-${name}`) {
-          btn.className = "px-2.5 py-1 rounded bg-sky-600 text-white font-medium text-xs transition";
+    function compileAslSummary(rawText, contextMode) {
+      const tokens = rawText
+        .trim()
+        .replace(/[^a-zA-Z0-9\s'-]/g, ' ')
+        .split(/\s+/)
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+
+      const kept = [];
+      const dropped = [];
+      for (const t of tokens) {
+        if (ASL_DROP.has(t) && contextMode !== 'teaching') {
+          dropped.push(t);
         } else {
-          btn.className = "px-2.5 py-1 rounded bg-neutral-800 hover:bg-sky-600 text-neutral-200 hover:text-white font-medium text-xs transition";
+          kept.push(t);
         }
-      });
+      }
+
+      const timeUnits = [];
+      const whUnits = [];
+      const urgentUnits = [];
+      const bodyUnits = [];
+
+      for (const w of kept) {
+        if (TIME_TOPICS.has(w)) timeUnits.push(w);
+        else if (contextMode === 'question' && WH_WORDS.has(w)) whUnits.push(w);
+        else if (contextMode === 'urgent' && URGENT_FOCUS.has(w)) urgentUnits.push(w);
+        else bodyUnits.push(w);
+      }
+
+      let ordered = [...timeUnits, ...bodyUnits, ...whUnits];
+      const notes = [];
+
+      if (contextMode === 'urgent' && urgentUnits.length > 0) {
+        ordered = [...timeUnits, ...urgentUnits, ...bodyUnits, ...whUnits];
+        notes.push('Urgent focus front-loaded');
+      } else if (timeUnits.length > 0 && kept.indexOf(timeUnits[0]) > 0) {
+        notes.push('Time-topic first');
+      }
+      if (whUnits.length > 0) {
+        notes.push(`Wh-final (${whUnits.join(', ')})`);
+      } else if (contextMode === 'question') {
+        notes.push('Question lean');
+      } else if (contextMode === 'teaching') {
+        notes.push('Slow teaching cadence');
+      }
+      if (dropped.length > 0) {
+        notes.push(`Omitted: ${dropped.slice(0, 4).join(', ')}`);
+      }
+
+      return {
+        gloss: ordered.join(' '),
+        rule: notes.join(' · ') || 'Direct ASL sequence',
+      };
     }
 
-    function playHeroCustomPhrase() {
-      const input = document.getElementById('hero-phrase-input');
+    function updateGlossBanner() {
+      const { gloss, rule } = compileAslSummary(activeState.phrase, activeState.context);
+      const outEl = document.getElementById('gloss-output');
+      const ruleEl = document.getElementById('gloss-rule');
+      const badgeEl = document.getElementById('active-sign-badge');
+      if (outEl) outEl.textContent = `ASL: ${gloss || 'READY'}`;
+      if (ruleEl) ruleEl.textContent = rule;
+      if (badgeEl) badgeEl.textContent = activeState.context.toUpperCase() + ' · ' + activeState.emotion.toUpperCase();
+    }
+
+    function driveEngine() {
+      const frame = document.getElementById('hero-engine-frame');
+      if (!frame || !frame.contentWindow) return;
+      const win = frame.contentWindow;
+
+      if (activeState.usingStudio && win.sammyStudio) {
+        win.sammyStudio.setContext(activeState.context, false);
+        win.sammyStudio.setEmotion(activeState.emotion);
+        win.sammyStudio.sign(activeState.phrase);
+      } else if (typeof win.executeAslSearch === 'function') {
+        const { gloss } = compileAslSummary(activeState.phrase, activeState.context);
+        win.executeAslSearch(gloss || activeState.phrase);
+      }
+    }
+
+    function syncControlPills() {
+      document.querySelectorAll('.ctx-pill').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.ctx === activeState.context);
+      });
+      document.querySelectorAll('.emo-pill').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.emo === activeState.emotion);
+      });
+      document.querySelectorAll('.cam-control[id^="cam-btn-"]').forEach((b) => {
+        b.classList.toggle('is-active', b.id === `cam-btn-${activeState.camera}`);
+      });
+      document.querySelectorAll('.scene-control').forEach((b) => {
+        b.classList.toggle('is-active', b.id === `scene-btn-${activeState.scene}`);
+      });
+      const learnerPill = document.getElementById('learner-pill');
+      if (learnerPill) {
+        learnerPill.classList.toggle('is-active', activeState.learnerMode);
+        learnerPill.textContent = activeState.learnerMode ? 'Recall on' : 'Smooth flow';
+      }
+    }
+
+    function selectScenario(btn) {
+      activeState.phrase = btn.dataset.phrase || activeState.phrase;
+      activeState.context = btn.dataset.ctx || 'conversation';
+      activeState.emotion = btn.dataset.emo || 'neutral';
+      activeState.scene = activeState.context === 'urgent' ? 'clinic' : 'atelier';
+      document.querySelectorAll('.sign-chip').forEach((b) => b.classList.toggle('is-active', b === btn));
+      syncControlPills();
+      updateGlossBanner();
+      const frame = document.getElementById('hero-engine-frame');
+      if (activeState.usingStudio && frame?.contentWindow?.sammyStudio?.setScene) {
+        frame.contentWindow.sammyStudio.setScene(activeState.scene);
+      }
+      driveEngine();
+    }
+
+    function setDemoScene(mode) {
+      activeState.scene = mode;
+      syncControlPills();
+      const frame = document.getElementById('hero-engine-frame');
+      if (activeState.usingStudio && frame?.contentWindow?.sammyStudio?.setScene) {
+        frame.contentWindow.sammyStudio.setScene(mode);
+      }
+    }
+
+    function toggleDemoLearner() {
+      activeState.learnerMode = !activeState.learnerMode;
+      syncControlPills();
+      const frame = document.getElementById('hero-engine-frame');
+      if (activeState.usingStudio && frame?.contentWindow?.sammyStudio?.setLearnerMode) {
+        frame.contentWindow.sammyStudio.setLearnerMode(activeState.learnerMode);
+      }
+    }
+
+    function setDemoContext(ctx) {
+      activeState.context = ctx;
+      if (ctx === 'question' && activeState.emotion === 'neutral') activeState.emotion = 'questioning';
+      if (ctx === 'urgent' && activeState.emotion === 'neutral') activeState.emotion = 'urgent';
+      syncControlPills();
+      updateGlossBanner();
+      driveEngine();
+    }
+
+    function setDemoEmotion(emo) {
+      activeState.emotion = emo;
+      syncControlPills();
+      updateGlossBanner();
+      const frame = document.getElementById('hero-engine-frame');
+      if (activeState.usingStudio && frame?.contentWindow?.sammyStudio) {
+        frame.contentWindow.sammyStudio.setEmotion(emo);
+      }
+    }
+
+    function submitCustomPhrase() {
+      const input = document.getElementById('custom-phrase-input');
       const val = input ? input.value.trim() : '';
       if (!val) return;
-      playHeroPhrase(val);
+      activeState.phrase = val;
+      if (val.includes('?') || /\b(WHERE|WHAT|WHO|WHEN|WHY|HOW|WHICH)\b/i.test(val)) {
+        activeState.context = 'question';
+        activeState.emotion = 'questioning';
+      } else if (/\b(HELP|DOCTOR|HOSPITAL|PAIN|HURT|DANGER|FIRE)\b/i.test(val)) {
+        activeState.context = 'urgent';
+        activeState.emotion = 'urgent';
+      } else {
+        activeState.context = 'conversation';
+      }
+      document.querySelectorAll('.sign-chip').forEach((b) => b.classList.remove('is-active'));
+      syncControlPills();
+      updateGlossBanner();
+      driveEngine();
     }
 
-    function playHeroPhrase(phrase) {
+    function setDemoCamera(view) {
+      activeState.camera = view;
+      syncControlPills();
       const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow && typeof frame.contentWindow.executeAslSearch === 'function') {
-        frame.contentWindow.executeAslSearch(phrase);
-      }
-      const badge = document.getElementById('active-sign-badge');
-      if (badge) {
-        badge.innerText = `💬 PHRASE: "${phrase.toUpperCase()}"`;
-      }
-      const input = document.getElementById('hero-phrase-input');
-      if (input) input.value = phrase;
-    }
-
-    function triggerInitialGreeting() {
-      if (greetingTriggered) return;
-      const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow && typeof frame.contentWindow.loadUniversalPreset === 'function') {
-        greetingTriggered = true;
-        setFrameSpeed(frame, 0.4);
-        playHeroSign('hello');
+      const win = frame?.contentWindow;
+      if (!win) return;
+      if (activeState.usingStudio && win.sammyStudio) {
+        win.sammyStudio.setCamera(view);
+      } else if (typeof win.setCameraPreset === 'function') {
+        const mapped = view === 'quarter' ? 'side' : view;
+        win.setCameraPreset(mapped);
       }
     }
 
-    let heroCameraConfigured = false;
-
-    function setHeroCamera(preset) {
+    function cleanEmbeddedChrome() {
       const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow && frame.contentWindow.LexiconWorkbench) {
-        frame.contentWindow.LexiconWorkbench.setCameraPreset(preset);
-      }
-      document.querySelectorAll('.hero-cam-btn').forEach(btn => {
-        if (btn.id === `hero-cam-${preset}`) {
-          btn.className = "hero-cam-btn active px-2.5 py-1 rounded bg-sky-600 text-white font-semibold text-xs transition";
-        } else if (btn.id !== 'hero-btn-auto-rotate') {
-          btn.className = "hero-cam-btn px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-xs transition";
+      if (!frame) return;
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        const win = frame.contentWindow;
+        if (!doc || !win) return;
+
+        if (!activeState.usingStudio && !doc.getElementById('embedded-clean-chrome')) {
+          const style = doc.createElement('style');
+          style.id = 'embedded-clean-chrome';
+          style.textContent = `
+            .top-glass-nav, #header, #bottom-island, .alpha-disclaimer-footer, #live-airport-ticker {
+              display: none !important;
+            }
+            body {
+              overflow: hidden !important;
+              background: #141415 !important;
+            }
+          `;
+          doc.head.appendChild(style);
         }
+        win.dispatchEvent(new Event('resize'));
+      } catch (e) {
+        // Cross-origin fallback safe
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateGlossBanner();
+      syncControlPills();
+
+      const frame = document.getElementById('hero-engine-frame');
+      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+      if (isLocal) {
+        activeState.usingStudio = true;
+        frame.src = '04_Procedural_Engine_PoC/studio.html?embed=1';
+        ['nav-studio-link', 'hero-studio-link', 'footer-studio-link'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.href = '04_Procedural_Engine_PoC/studio.html';
+        });
+        const badge = document.getElementById('stage-source-badge');
+        const mode = document.getElementById('engine-mode-label');
+        if (badge) badge.textContent = 'AI Director · Anatomical Rig';
+        if (mode) mode.textContent = 'AI Director · Motion & Skeletal Architecture · 60 FPS';
+      } else {
+        activeState.usingStudio = false;
+        frame.src = '04_Procedural_Engine_PoC/anatomical_hand.html';
+      }
+
+      if (frame) {
+        frame.addEventListener('load', () => {
+          cleanEmbeddedChrome();
+          setTimeout(cleanEmbeddedChrome, 350);
+          setTimeout(() => {
+            if (!activeState.usingStudio) driveEngine();
+          }, 500);
+        });
+      }
+
+      initHeroVideoAudio();
+      initSectionWheelJump();
+      initRisingSun();
+    });
+
+    function initRisingSun() {
+      const orb = document.getElementById('sun-orb');
+      const horizon = document.getElementById('sun-horizon');
+      if (!orb || !horizon) return;
+
+      let targetP = 0;
+      let currentP = 0;
+      let rafId = 0;
+
+      const updateTarget = () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        targetP = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      };
+
+      const tick = () => {
+        currentP += (targetP - currentP) * 0.12;
+        const done = Math.abs(targetP - currentP) < 0.0008;
+        if (done) currentP = targetP;
+
+        // East (bottom-right) -> West (top-left) solar arc: reaches top-left sky by Slide 5 (#plan, ~0.67 scroll)
+        const arc = Math.min(1, currentP / 0.68);
+        const tail = Math.max(0, (currentP - 0.68) / 0.32);
+
+        const orbX = 36 - arc * 71 - tail * 5; // +36vw (East) -> -35vw (Top-Left West by #plan) -> -40vw
+        const orbY = 44 - Math.sin(arc * Math.PI * 0.5) * 76 + tail * 4; // +44vh horizon -> -32vh high left
+        const orbOpacity = 0.38 + arc * 0.28;
+
+        const horX = 24 - arc * 48;
+        const horY = 14 - arc * 26;
+        const horOpacity = 0.28 + arc * 0.52;
+
+        orb.style.transform = `translate3d(${orbX.toFixed(2)}vw, ${orbY.toFixed(2)}vh, 0)`;
+        orb.style.opacity = orbOpacity.toFixed(3);
+        horizon.style.transform = `translate3d(calc(-50% + ${horX.toFixed(2)}vw), ${horY.toFixed(2)}vh, 0)`;
+        horizon.style.opacity = horOpacity.toFixed(3);
+
+        if (!done) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0;
+        }
+      };
+
+      window.addEventListener('scroll', updateTarget, { passive: true });
+      window.addEventListener('resize', updateTarget, { passive: true });
+      updateTarget();
+    }
+
+    function syncAudioButtonUI(vid) {
+      const lbl = document.getElementById('goal-audio-label');
+      const disc = document.getElementById('sound-disclaimer-text');
+      if (!vid || !lbl) return;
+      if (vid.muted) {
+        lbl.textContent = 'Enable sound';
+        if (disc) disc.textContent = 'Please experience this presentation with your sound on — click to unmute.';
+      } else {
+        lbl.textContent = 'Mute audio';
+        if (disc) disc.textContent = 'Sound on — best experienced with audio enabled.';
+      }
+    }
+
+    async function initHeroVideoAudio() {
+      const vid = document.getElementById('goal-video');
+      if (!vid) return;
+
+      // Never play hero video if the page loaded/reloaded scrolled past Slide 1
+      const isOffHero = () => window.scrollY > window.innerHeight * 0.45 || getCurrentSectionIndex() > 0;
+      if (isOffHero()) {
+        vid.pause();
+        syncAudioButtonUI(vid);
+        return;
+      }
+
+      vid.muted = false;
+      try {
+        await vid.play();
+        if (isOffHero()) {
+          vid.pause();
+        }
+        syncAudioButtonUI(vid);
+      } catch (_err) {
+        // Browser blocked unmuted autoplay before interaction: keep muted playback smooth on Slide 1 only
+        vid.muted = true;
+        if (!isOffHero()) {
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+        syncAudioButtonUI(vid);
+        const unlock = (ev) => {
+          window.removeEventListener('pointerdown', unlock);
+          window.removeEventListener('keydown', unlock);
+          if (ev?.target?.closest?.('#goal-audio-btn')) return;
+          if (!isOffHero() && vid.muted) {
+            vid.muted = false;
+            vid.play().catch(() => {});
+            syncAudioButtonUI(vid);
+          }
+        };
+        window.addEventListener('pointerdown', unlock, { once: true });
+        window.addEventListener('keydown', unlock, { once: true });
+      }
+    }
+
+    function toggleHeroVideoSound() {
+      const vid = document.getElementById('goal-video');
+      if (!vid) return;
+      vid.muted = !vid.muted;
+      if (!vid.muted) {
+        vid.play().catch(() => {});
+      }
+      syncAudioButtonUI(vid);
+    }
+
+    const snapSections = () => Array.from(document.querySelectorAll('[data-snap-section]'));
+    let activeSectionIdx = 0;
+    let wheelLock = false;
+    let wheelAccum = 0;
+    let wheelResetTimer = null;
+
+    function updateSectionIndicators(idx) {
+      activeSectionIdx = idx;
+      document.querySelectorAll('.rail-item').forEach((el, i) => {
+        el.classList.toggle('is-active', i === idx);
+      });
+      document.querySelectorAll('.nav-sec-link').forEach((el) => {
+        const match = parseInt(el.dataset.navSec, 10) === idx;
+        el.classList.toggle('text-[#ededed]', match);
+        el.classList.toggle('text-[#a1a1a6]', !match);
       });
     }
 
-    function toggleHeroAutoRotate() {
-      const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow && frame.contentWindow.LexiconWorkbench) {
-        const isAuto = frame.contentWindow.LexiconWorkbench.toggleAutoRotate();
-        const btn = document.getElementById('hero-btn-auto-rotate');
-        if (btn) {
-          if (isAuto) {
-            btn.innerHTML = "<span>🔄</span> 360° Orbiting...";
-            btn.className = "hero-cam-btn active px-3 py-1 rounded bg-emerald-600 text-white font-bold text-xs transition flex items-center gap-1";
-          } else {
-            btn.innerHTML = "<span>🔄</span> 360° Orbit (Turntable)";
-            btn.className = "hero-cam-btn px-3 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-xs transition flex items-center gap-1";
-          }
-        }
-      }
-    }
+    function jumpToSection(idx) {
+      const secs = snapSections();
+      if (secs.length === 0) return;
+      const clamped = Math.max(0, Math.min(secs.length - 1, idx));
+      updateSectionIndicators(clamped);
 
-    function toggleHeroKioskMode() {
-      const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow && frame.contentWindow.LexiconWorkbench) {
-        frame.contentWindow.LexiconWorkbench.toggleKioskMode();
-        const isKiosk = frame.contentWindow.LexiconWorkbench.isKioskMode;
-        const btn = document.getElementById('hero-kiosk-toggle-btn');
-        if (btn) {
-          if (isKiosk) {
-            btn.innerHTML = "<span>✈️</span> Flight Gate Active (14 CFR &sect; 382.53)";
-            btn.className = "px-3 py-1.5 rounded bg-sky-500 text-white font-bold font-mono text-xs transition flex items-center gap-1.5 shadow-lg shadow-sky-500/30";
-          } else {
-            btn.innerHTML = "<span>✈️</span> Airport Gate (14 CFR &sect; 382.53)";
-            btn.className = "px-3 py-1.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-bold font-mono transition flex items-center gap-1.5 shadow-lg shadow-sky-950/40";
-          }
-        }
-      }
-    }
-
-    function setupHeroEngine() {
-      const frame = document.getElementById('hero-engine-frame');
-      if (!frame) return;
-
-      function configureHero() {
-        try {
-          const doc = frame.contentDocument || frame.contentWindow.document;
-          const win = frame.contentWindow;
-          if (!doc || !win) return;
-
-          // 1. Inject CSS to hide internal 2D studio UI panels in hero showcase
-          if (!doc.getElementById('hero-clean-style')) {
-            const style = doc.createElement('style');
-            style.id = 'hero-clean-style';
-            style.textContent = `
-              #admissions-modal-overlay,
-              #ui-panel,
-              #app-header,
-              #paradigm-controller,
-              #contact-telemetry-hud,
-              #motion-control-deck,
-              #audit-modal,
-              #seq-display {
-                display: none !important;
-                opacity: 0 !important;
-                visibility: hidden !important;
-                pointer-events: none !important;
-              }
-              #canvas-container {
-                width: 100% !important;
-                height: 100% !important;
-                position: absolute !important;
-                inset: 0 !important;
-              }
-              body {
-                overflow: hidden !important;
-                background: #0e0e11 !important;
-              }
-            `;
-            doc.head.appendChild(style);
-          }
-
-          // 2. Trigger canvas resize to fill viewport
-          win.dispatchEvent(new Event('resize'));
-
-          // 3. Set matching dark background in Three.js scene
-          if (win.scene && win.THREE) {
-            win.scene.background = new win.THREE.Color(0x0e0e11);
-          }
-
-          // 4. Center and zoom camera onto full open-space anatomical signing envelope ONCE (protects user's manual 3D drag rotations)
-          if (win.controls && win.camera && !heroCameraConfigured) {
-            heroCameraConfigured = true;
-            win.controls.target.set(3.0, 8.5, 6.0);
-            win.camera.position.set(3.0, 9.5, 40.0);
-            win.camera.lookAt(3.0, 8.5, 6.0);
-            win.controls.update();
-          }
-
-          // 5. Enforce 40% (0.4x) speed
-          setFrameSpeed(frame, 0.4);
-
-          // 6. Trigger initial greeting sign ("HELLO" salute)
-          triggerInitialGreeting();
-        } catch (e) {
-          // Cross-origin fallback if applicable
+      const vid = document.getElementById('goal-video');
+      if (vid) {
+        if (clamped > 0) {
+          vid.pause();
+        } else {
+          vid.play().catch(() => {});
         }
       }
 
-      frame.addEventListener('load', configureHero);
-      configureHero();
-      [150, 450, 950].forEach(delay => setTimeout(configureHero, delay));
+      if (clamped === 0) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const headerOffset = 68;
+      const targetY = Math.max(0, secs[clamped].getBoundingClientRect().top + window.scrollY - headerOffset);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
 
-    // Sync window resize to iframe Three.js canvas
-    window.addEventListener('resize', () => {
-      const frame = document.getElementById('hero-engine-frame');
-      if (frame && frame.contentWindow) {
-        try {
-          frame.contentWindow.dispatchEvent(new Event('resize'));
-        } catch(e) {}
+    function getCurrentSectionIndex() {
+      const secs = snapSections();
+      const mid = window.scrollY + window.innerHeight * 0.42;
+      let best = 0;
+      for (let i = 0; i < secs.length; i++) {
+        const top = secs[i].getBoundingClientRect().top + window.scrollY;
+        if (top <= mid) best = i;
       }
-    });
-
-    function initAll() {
-      setupHeroEngine();
-      const scrollTarget = new URLSearchParams(window.location.search).get('scroll') || window.location.hash.replace('#', '');
-      if (scrollTarget && document.getElementById(scrollTarget)) {
-        document.documentElement.classList.remove('scroll-smooth');
-        document.getElementById(scrollTarget).scrollIntoView({ behavior: 'auto', block: 'start' });
-      }
+      return best;
     }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initAll);
-    } else {
-      initAll();
+    function initSectionWheelJump() {
+      const secs = snapSections();
+      if (secs.length === 0) return;
+
+      document.querySelectorAll('a[href^="#"]').forEach((link) => {
+        const hash = link.getAttribute('href');
+        if (!hash || hash === '#main-content') return;
+        const target = document.querySelector(hash);
+        const idx = target ? secs.indexOf(target) : -1;
+        if (idx >= 0) {
+          link.addEventListener('click', (e) => {
+            e.preventDefault();
+            jumpToSection(idx);
+          });
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        if (!wheelLock) {
+          updateSectionIndicators(getCurrentSectionIndex());
+        }
+      }, { passive: true });
+
+      window.addEventListener('wheel', (e) => {
+        if (window.innerWidth < 1024 || e.ctrlKey || e.metaKey) return;
+        const tag = e.target?.tagName;
+        if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+        if (Math.abs(e.deltaY) < 4) return;
+
+        const dir = e.deltaY > 0 ? 1 : -1;
+        const curIdx = getCurrentSectionIndex();
+        const curSec = secs[curIdx];
+        if (curSec) {
+          const rect = curSec.getBoundingClientRect();
+          const vh = window.innerHeight;
+          // If a section is taller than viewport, let user finish scrolling within it before jumping
+          if (dir > 0 && rect.bottom > vh + 14) return;
+          if (dir < 0 && rect.top < 54) return;
+        }
+
+        e.preventDefault();
+        if (wheelLock) return;
+
+        wheelAccum += e.deltaY;
+        clearTimeout(wheelResetTimer);
+        wheelResetTimer = setTimeout(() => { wheelAccum = 0; }, 160);
+
+        if (Math.abs(wheelAccum) >= 24) {
+          const step = wheelAccum > 0 ? 1 : -1;
+          wheelAccum = 0;
+          const nextIdx = Math.max(0, Math.min(secs.length - 1, curIdx + step));
+          if (nextIdx !== curIdx) {
+            wheelLock = true;
+            jumpToSection(nextIdx);
+            setTimeout(() => { wheelLock = false; }, 640);
+          }
+        }
+      }, { passive: false });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'VIDEO') return;
+        if (e.key === 'PageDown' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          jumpToSection(getCurrentSectionIndex() + 1);
+        } else if (e.key === 'PageUp' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          jumpToSection(getCurrentSectionIndex() - 1);
+        }
+      });
     }
   </script>
 </body>

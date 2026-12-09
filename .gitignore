@@ -60,3 +60,13 @@
 !/SAMMY_Speciale_Invest_Pitch_Deck.html
 !/SAMMY_Speciale_Invest_Pitch_Deck.pdf
 !/SAMMY_TOP_20_INVESTOR_SELLING_POINTS.md
+
+
+# Whitelist Presentation Video & Engine Primitives for GitHub Pages
+!/assets/
+/assets/*
+!/assets/miracle_34th_goal.mp4
+!/assets/miracle_goal_poster.jpg
+!/04_Procedural_Engine_PoC/engine/
+/04_Procedural_Engine_PoC/engine/*
+!/04_Procedural_Engine_PoC/engine/extracted_primitives.js
