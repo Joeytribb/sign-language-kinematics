@@ -227,7 +227,7 @@
         <a href="https://github.com/Joeytribb/sign-language-kinematics" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-block text-sm text-[#a1a1a6] hover:text-[#ededed] px-2 py-1 transition-colors">
           GitHub
         </a>
-        <a id="nav-studio-link" href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="btn-primary h-9 px-4 rounded-lg text-sm font-medium inline-flex items-center">
+        <a id="nav-studio-link" href="04_Procedural_Engine_PoC/studio.html" target="_blank" rel="noopener noreferrer" class="btn-primary h-9 px-4 rounded-lg text-sm font-medium inline-flex items-center">
           Open 3D Studio
         </a>
       </div>
@@ -289,14 +289,14 @@
     <div class="relative z-10 h-full max-w-6xl mx-auto px-6 pb-10 sm:pb-12 pt-20 flex flex-col justify-between">
       <!-- Sound-on Disclaimer Pill -->
       <div class="flex justify-start">
-        <div id="sound-disclaimer" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#141415]/80 border border-[#e08b46]/45 backdrop-blur-md text-sm text-[#ededed]">
+        <button type="button" id="sound-disclaimer" onclick="toggleHeroVideoSound()" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#141415]/80 border border-[#e08b46]/45 hover:border-[#e08b46] backdrop-blur-md text-sm text-[#ededed] cursor-pointer transition-colors">
           <svg class="w-4 h-4 text-[#e08b46] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
           <span id="sound-disclaimer-text">Please experience this presentation with sound on.</span>
-        </div>
+        </button>
       </div>
 
       <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -776,7 +776,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-1">
-          <a id="hero-studio-link" href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="btn-primary h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center gap-2">
+          <a id="hero-studio-link" href="04_Procedural_Engine_PoC/studio.html" target="_blank" rel="noopener noreferrer" class="btn-primary h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center gap-2">
             Launch 3D Sign Studio
           </a>
           <a href="#milestone" class="btn-secondary h-11 px-5 rounded-[10px] text-sm font-medium inline-flex items-center">
@@ -977,7 +977,7 @@
     <div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
       <div>Sammy &middot; Open-Core 3D Sign Language Systems</div>
       <div class="flex items-center gap-5">
-        <a id="footer-studio-link" href="04_Procedural_Engine_PoC/anatomical_hand.html" target="_blank" rel="noopener noreferrer" class="hover:text-[#ededed] transition-colors">Full Studio</a>
+        <a id="footer-studio-link" href="04_Procedural_Engine_PoC/studio.html" target="_blank" rel="noopener noreferrer" class="hover:text-[#ededed] transition-colors">Full Studio</a>
         <a href="https://github.com/Joeytribb/sign-language-kinematics" target="_blank" rel="noopener noreferrer" class="hover:text-[#ededed] transition-colors">GitHub</a>
         <a href="#top" class="hover:text-[#ededed] transition-colors">Top</a>
       </div>
@@ -1220,23 +1220,16 @@
       syncControlPills();
 
       const frame = document.getElementById('hero-engine-frame');
-      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-
-      if (isLocal) {
-        activeState.usingStudio = true;
-        frame.src = '04_Procedural_Engine_PoC/studio.html?embed=1';
-        ['nav-studio-link', 'hero-studio-link', 'footer-studio-link'].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.href = '04_Procedural_Engine_PoC/studio.html';
-        });
-        const badge = document.getElementById('stage-source-badge');
-        const mode = document.getElementById('engine-mode-label');
-        if (badge) badge.textContent = 'AI Director · Anatomical Rig';
-        if (mode) mode.textContent = 'AI Director · Motion & Skeletal Architecture · 60 FPS';
-      } else {
-        activeState.usingStudio = false;
-        frame.src = '04_Procedural_Engine_PoC/anatomical_hand.html';
-      }
+      activeState.usingStudio = true;
+      frame.src = '04_Procedural_Engine_PoC/studio.html?embed=1';
+      ['nav-studio-link', 'hero-studio-link', 'footer-studio-link'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.href = '04_Procedural_Engine_PoC/studio.html';
+      });
+      const badge = document.getElementById('stage-source-badge');
+      const mode = document.getElementById('engine-mode-label');
+      if (badge) badge.textContent = 'AI Director · Anatomical Rig';
+      if (mode) mode.textContent = 'AI Director · Motion & Skeletal Architecture · 60 FPS';
 
       if (frame) {
         frame.addEventListener('load', () => {
@@ -1327,6 +1320,7 @@
         return;
       }
 
+      vid.volume = 1.0;
       vid.muted = false;
       try {
         await vid.play();
@@ -1348,7 +1342,8 @@
           window.removeEventListener('keydown', unlock);
           if (ev?.target?.closest?.('#goal-audio-btn')) return;
           if (!isOffHero() && vid.muted) {
-            vid.muted = false;
+            vid.volume = 1.0;
+      vid.muted = false;
             vid.play().catch(() => {});
             syncAudioButtonUI(vid);
           }

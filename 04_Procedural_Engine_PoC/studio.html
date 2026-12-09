@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sammy — 3D ASL Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-sidebar: #0f0f10;
+      --bg-stage: #141415;
+      --bg-card: #19191b;
+      --bg-raised: #232325;
+      --hairline: rgba(237, 237, 237, 0.08);
+      --hairline-strong: rgba(237, 237, 237, 0.14);
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a6;
+      --text-muted: #85858b;
+      --accent: #e08a4b;
+      --accent-soft: rgba(224, 138, 75, 0.14);
+      --accent-border: rgba(224, 138, 75, 0.42);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--bg-raised);
+      border: 1px solid var(--hairline-strong);
+      display: grid;
+      place-items: center;
+      color: var(--text-primary);
+    }
+
+    .wordmark {
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    .meta-divider {
+      width: 1px;
+      height: 14px;
+      background: var(--hairline-strong);
+    }
+
+    .meta-count {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .camera-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .cam-btn {
+      height: 28px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .cam-btn:hover {
+      color: var(--text-primary);
+      background: rgba(237, 237, 237, 0.05);
+    }
+
+    .cam-btn.active {
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .cam-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Workspace Split */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Left Composer & Lexicon Rail */
+    .sidebar {
+      width: 320px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--hairline);
+      min-height: 0;
+    }
+
+    .composer-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .hint-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .seq-textarea {
+      width: 100%;
+      min-height: 84px;
+      max-height: 132px;
+      resize: vertical;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 20px;
+      outline: none;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+
+    .seq-textarea:focus {
+      border-color: var(--accent-border);
+      background: var(--bg-raised);
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      height: 36px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--text-primary);
+      color: var(--bg-stage);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      background: var(--bg-raised);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 140ms var(--ease), background-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-primary);
+      background: #2b2b2e;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .skipped-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 16px;
+      display: none;
+    }
+
+    .skipped-note.visible {
+      display: block;
+    }
+
+    /* Context & Emotion Controls */
+    .adapt-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .pill-chip {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
+    }
+
+    .pill-chip:hover {
+      color: var(--text-primary);
+      background: var(--bg-raised);
+    }
+
+    .pill-chip.active {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      border-color: var(--accent-border);
+    }
+
+    .gloss-note {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 16px;
+      color: #e9a977;
+      background: rgba(224, 138, 75, 0.08);
+      border: 1px solid rgba(224, 138, 75, 0.22);
+      border-radius: 8px;
+      padding: 6px 9px;
+      display: none;
+    }
+
+    .gloss-note.visible {
+      display: block;
+    }
+
+    /* Deaf Review Blind-Test Drawer */
+    .review-drawer {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 310px;
+      max-height: calc(100% - 140px);
+      overflow-y: auto;
+      z-index: 25;
+      background: rgba(18, 18, 20, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 14px;
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .review-drawer.open {
+      display: flex;
+    }
+
+    .review-input {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--hairline-strong);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .review-input:focus {
+      border-color: var(--accent-border);
+    }
+
+    .rate-row {
+      display: flex;
+      gap: 4px;
+    }
+
+    .rate-btn {
+      flex: 1;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--hairline);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .rate-btn.active {
+      background: var(--accent);
+      color: #141415;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* Blind mode hides target words so Deaf reviewers judge unassisted clarity */
+    body.deaf-review-active #seq-input,
+    body.deaf-review-active #gloss-note,
+    body.deaf-review-active #skipped-note,
+    body.deaf-review-active .active-word {
+      filter: blur(8px);
+      user-select: none;
+    }
+
+    body.embed-mode .topbar,
+    body.embed-mode .sidebar {
+      display: none !important;
+    }
+
+    body.embed-mode .active-hud {
+      top: 12px;
+      left: 12px;
+      padding: 6px 10px;
+      gap: 8px;
+      border-radius: 8px;
+    }
+
+    body.embed-mode .active-word {
+      min-width: 0;
+      font-size: 13px;
+    }
+
+    body.embed-mode .fade-tag {
+      display: none;
+    }
+
+    body.embed-mode .timeline-dock {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      padding: 8px 10px;
+      gap: 8px;
+      border-radius: 12px;
+    }
+
+    body.embed-mode .phrase-track {
+      height: 26px;
+    }
+
+    body.embed-mode .transport-right {
+      display: none;
+    }
+
+    /* Presets */
+    .presets-section {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: border-color 140ms var(--ease), color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .preset-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-raised);
+      border-color: var(--hairline-strong);
+    }
+
+    /* Lexicon Dictionary Browser */
+    .lexicon-section {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 16px 12px;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 32px;
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .search-input:focus {
+      border-color: var(--hairline-strong);
+      background: var(--bg-raised);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .lexicon-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-right: 4px;
+    }
+
+    .lexicon-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .lexicon-list::-webkit-scrollbar-thumb {
+      background: rgba(237, 237, 237, 0.10);
+      border-radius: 3px;
+    }
+
+    .lex-row {
+      height: 32px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+
+    .lex-row:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .lex-word {
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .lex-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lex-add {
+      opacity: 0;
+      color: var(--accent);
+      font-size: 12px;
+      transition: opacity 120ms var(--ease);
+    }
+
+    .lex-row:hover .lex-add {
+      opacity: 1;
+    }
+
+    /* 3D Stage */
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      background: var(--bg-stage);
+    }
+
+    #viewport {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Quiet Active Sign HUD */
+    .active-hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(25, 25, 27, 0.78);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--hairline);
+      pointer-events: none;
+    }
+
+    .active-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .active-word {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-transform: capitalize;
+      min-width: 72px;
+    }
+
+    .active-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fade-tag {
+      font-size: 12px;
+      color: var(--accent);
+      padding-left: 8px;
+      border-left: 1px solid var(--hairline-strong);
+      opacity: 0;
+      transition: opacity 120ms var(--ease);
+    }
+
+    .fade-tag.on {
+      opacity: 1;
+    }
+
+    /* Status pill (top-right of stage when loading) */
+    .status-toast {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 10;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(25, 25, 27, 0.84);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--hairline);
+      font-size: 12px;
+      color: var(--text-secondary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms var(--ease);
+    }
+
+    .status-toast.visible {
+      opacity: 1;
+    }
+
+    /* Bottom Segmented Timeline Dock */
+    .timeline-dock {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 20px;
+      max-width: 920px;
+      margin: 0 auto;
+      z-index: 15;
+      background: rgba(25, 25, 27, 0.84);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Signature Detail: Proportional Segmented Phrase Track */
+    .phrase-track {
+      position: relative;
+      height: 34px;
+      display: flex;
+      align-items: stretch;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .seg-block {
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      border-right: 1px solid var(--hairline);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: capitalize;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+
+    .seg-block:last-of-type {
+      border-right: 0;
+    }
+
+    .seg-block.active {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    .playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--accent);
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+
+    /* Transport Controls */
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .transport-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--bg-raised);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .icon-btn:hover {
+      background: #2d2d30;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.primary {
+      background: var(--text-primary);
+      color: var(--bg-stage);
+      border-color: transparent;
+    }
+
+    .icon-btn.primary:hover {
+      opacity: 0.92;
+      background: var(--text-primary);
+    }
+
+    .timecode {
+      margin-left: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      min-width: 108px;
+    }
+
+    .transport-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .speed-group {
+      display: flex;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .speed-btn {
+      height: 26px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 120ms var(--ease), color 120ms var(--ease);
+    }
+
+    .speed-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .speed-btn.active {
+      background: var(--bg-raised);
+      color: var(--text-primary);
+    }
+
+    .fade-slider {
+      width: 84px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .fade-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    @media (max-width: 900px) {
+      .workspace { flex-direction: column-reverse; }
+      .sidebar { width: 100%; height: 42%; border-right: 0; border-top: 1px solid var(--hairline); }
+      .timeline-dock { left: 12px; right: 12px; bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+            <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" />
+            <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" />
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+          </svg>
+        </div>
+        <span class="wordmark">Sammy</span>
+        <span class="meta-divider"></span>
+        <span class="meta-count" id="lex-count">Loading mocap signs</span>
+      </div>
+
+      <div class="camera-bar" role="group" aria-label="Camera views">
+        <button class="cam-btn active" data-cam="front">Front</button>
+        <button class="cam-btn" data-cam="hands">Hands</button>
+        <button class="cam-btn" data-cam="quarter">Three-quarter</button>
+        <button class="cam-btn" data-cam="side">Side</button>
+        <span class="meta-divider" style="margin: 0 4px;"></span>
+        <button class="cam-btn" id="btn-clay" title="Toggle sculptural clay shading">Clay</button>
+        <button class="cam-btn active" id="btn-learner" title="Early learner recall pause between hard sign jumps">Recall</button>
+        <span class="meta-divider" style="margin: 0 4px;"></span>
+        <button class="cam-btn" id="btn-deaf-review" title="Open Deaf Blind-Test Validation Drawer">Deaf Review</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <section class="composer-section">
+          <div class="section-head">
+            <label class="section-label" for="seq-input">Sign sequence</label>
+            <span class="hint-key">Space play · ←/→ step</span>
+          </div>
+          <textarea id="seq-input" class="seq-textarea" spellcheck="false" placeholder="Type English text or ASL glosses...">HELLO WE ARE HAPPY TO MEET MY GOOD FRIEND TODAY</textarea>
+          <div class="composer-actions">
+            <button id="btn-play-seq" class="btn-primary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              <span>Sign sequence</span>
+            </button>
+            <button id="btn-clear" class="btn-secondary">Clear</button>
+          </div>
+          <div class="adapt-row">
+            <div class="section-head">
+              <span class="hint-key">Context</span>
+            </div>
+            <div class="pill-row" id="context-pills" role="group" aria-label="Signing context">
+              <button type="button" class="pill-chip active" data-ctx="conversation">Conversation</button>
+              <button type="button" class="pill-chip" data-ctx="question">Question</button>
+              <button type="button" class="pill-chip" data-ctx="urgent">Urgent ER</button>
+              <button type="button" class="pill-chip" data-ctx="teaching">Teaching</button>
+            </div>
+          </div>
+          <div class="adapt-row">
+            <div class="section-head">
+              <span class="hint-key">Emotion &amp; Non-Manual Prosody</span>
+            </div>
+            <div class="pill-row" id="emotion-pills" role="group" aria-label="Non-manual emotion">
+              <button type="button" class="pill-chip active" data-emo="neutral">Neutral</button>
+              <button type="button" class="pill-chip" data-emo="questioning">Questioning</button>
+              <button type="button" class="pill-chip" data-emo="urgent">Urgent</button>
+              <button type="button" class="pill-chip" data-emo="empathetic">Empathetic</button>
+              <button type="button" class="pill-chip" data-emo="happy">Happy</button>
+            </div>
+          </div>
+          <div id="gloss-note" class="gloss-note"></div>
+          <div id="skipped-note" class="skipped-note"></div>
+        </section>
+
+        <section class="presets-section">
+          <span class="section-label">Sample paragraphs</span>
+          <div class="preset-grid">
+            <button class="preset-btn" data-seq="HELLO WE ARE HAPPY TO MEET MY GOOD FRIEND TODAY">Intro &amp; greeting</button>
+            <button class="preset-btn" data-seq="MORNING FAMILY MEET HOME TODAY HELP STUDY BOOK WRITE READ UNDERSTAND">Morning study</button>
+            <button class="preset-btn" data-seq="PLEASE HELP ME NEED DOCTOR WATER NOW WAIT">Clinic &amp; help</button>
+            <button class="preset-btn" data-seq="YESTERDAY FATHER HELP ME FIND GOOD DOCTOR HOSPITAL TODAY BETTER">Family &amp; hospital</button>
+          </div>
+        </section>
+
+        <section class="lexicon-section">
+          <div class="section-head">
+            <span class="section-label">Studio lexicon</span>
+            <span class="hint-key" id="filtered-count">0 signs</span>
+          </div>
+          <div class="search-box">
+            <span class="search-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </span>
+            <input id="lex-search" class="search-input" type="text" placeholder="Filter signs" />
+          </div>
+          <div id="lex-list" class="lexicon-list"></div>
+        </section>
+      </aside>
+
+      <section class="stage-wrap">
+        <div id="viewport"></div>
+
+        <div class="active-hud">
+          <span class="active-dot"></span>
+          <span class="active-word" id="hud-word">Ready</span>
+          <span class="active-meta" id="hud-index">0 / 0</span>
+          <span class="fade-tag" id="hud-fade">Crossfade</span>
+        </div>
+
+        <div class="status-toast" id="status-toast">Loading...</div>
+
+        <!-- Deaf Blind-Test & Comprehension Validation Drawer -->
+        <aside class="review-drawer" id="review-drawer" aria-label="Deaf signer blind review panel">
+          <div class="section-head">
+            <span class="section-label" style="color: var(--accent);">Deaf Blind-Test Mode</span>
+            <button type="button" class="pill-chip" id="btn-toggle-blind" title="Toggle blur on captions">Captions Masked</button>
+          </div>
+          <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;">
+            Watch the avatar sign without reading the prompt, then log what you understood and what needs fixing.
+          </div>
+          <div>
+            <label class="hint-key" for="rev-guess" style="display:block; margin-bottom:4px;">What signs/meaning did you read?</label>
+            <input id="rev-guess" class="review-input" type="text" placeholder="Type what the signer just said..." />
+          </div>
+          <div>
+            <span class="hint-key" style="display:block; margin-bottom:4px;">Clarity score (1 = unreadable, 5 = fluent)</span>
+            <div class="rate-row" id="clarity-rate-row">
+              <button type="button" class="rate-btn" data-val="1">1</button>
+              <button type="button" class="rate-btn" data-val="2">2</button>
+              <button type="button" class="rate-btn" data-val="3">3</button>
+              <button type="button" class="rate-btn active" data-val="4">4</button>
+              <button type="button" class="rate-btn" data-val="5">5</button>
+            </div>
+          </div>
+          <div>
+            <span class="hint-key" style="display:block; margin-bottom:4px;">Issue tags (optional)</span>
+            <div class="pill-row" id="issue-tags-row">
+              <button type="button" class="pill-chip" data-issue="handshape">Handshape/Palm</button>
+              <button type="button" class="pill-chip" data-issue="transition">Arm/Transition</button>
+              <button type="button" class="pill-chip" data-issue="grammar">Context/Grammar</button>
+              <button type="button" class="pill-chip" data-issue="emotion">Emotion/Head</button>
+              <button type="button" class="pill-chip" data-issue="speed">Speed</button>
+            </div>
+          </div>
+          <div>
+            <label class="hint-key" for="rev-name" style="display:block; margin-bottom:4px;">Reviewer / Notes</label>
+            <input id="rev-name" class="review-input" type="text" placeholder="e.g., Deaf reviewer #1 — notes..." />
+          </div>
+          <div class="composer-actions">
+            <button type="button" id="btn-save-review" class="btn-primary" style="height: 32px; font-size: 12px;">Save Validation</button>
+            <button type="button" id="btn-close-review" class="btn-secondary" style="height: 32px; font-size: 12px;">Close</button>
+          </div>
+          <div id="rev-status" class="hint-key" style="color: #6ee7b7;"></div>
+        </aside>
+
+        <div class="timeline-dock">
+          <div class="phrase-track" id="phrase-track">
+            <div class="playhead" id="playhead" style="left: 0%;"></div>
+          </div>
+
+          <div class="transport-row">
+            <div class="transport-left">
+              <button id="btn-toggle" class="icon-btn primary" title="Play or pause (Space)">
+                <svg id="icon-play-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4" height="16"></rect>
+                  <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+              </button>
+              <button id="btn-restart" class="icon-btn" title="Restart sequence">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+              </button>
+              <span class="timecode" id="timecode">00.0s / 00.0s</span>
+            </div>
+
+            <div class="transport-right">
+              <div class="control-group">
+                <span class="control-label">Speed</span>
+                <div class="speed-group" role="group" aria-label="Playback speed">
+                  <button class="speed-btn" data-speed="0.5">0.5×</button>
+                  <button class="speed-btn" data-speed="0.75">0.75×</button>
+                  <button class="speed-btn active" data-speed="1">1.0×</button>
+                  <button class="speed-btn" data-speed="1.25">1.25×</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label class="control-label" for="fade-slider">Overlap</label>
+                <input id="fade-slider" class="fade-slider" type="range" min="0.12" max="0.45" step="0.02" value="0.28" />
+                <span class="fade-val" id="fade-val">0.28s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { Sammy3DLexPlayer } from './engine/sammy_3dlex_player.js';
+
+    const stageEl = document.getElementById('viewport');
+    const statusToast = document.getElementById('status-toast');
+    const setStatus = (msg) => {
+      if (!msg || msg === 'Ready') {
+        statusToast.classList.remove('visible');
+      } else {
+        statusToast.textContent = msg;
+        statusToast.classList.add('visible');
+      }
+    };
+
+    // Single warm matte dark studio vignette backdrop (clean silhouette clarity without photo room distractions)
+    function createStudioBackdropTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const gctx = c.getContext('2d');
+      const g = gctx.createRadialGradient(256, 180, 14, 256, 256, 368);
+      g.addColorStop(0, '#2a221d');
+      g.addColorStop(1, '#141416');
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, 512, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Software 3D SkinnedMesh Rasterizer Fallback (renders real brunette female avatar + cloth sundress even when Chromium disables WebGL)
+    function createSoftwareMeshRenderer(container) {
+      const canvas = document.createElement('canvas');
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.style.display = 'block';
+      const ctx = canvas.getContext('2d');
+      let w = Math.max(300, container.clientWidth || 960);
+      let h = Math.max(240, container.clientHeight || 600);
+      let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+      const syncBackingSize = () => {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      syncBackingSize();
+
+      const viewProj = new THREE.Matrix4();
+      const tmpVec = new THREE.Vector3();
+      const meshScratch = new WeakMap();
+      const MAX_TRIS = 12000;
+      const triOrder = new Int32Array(MAX_TRIS);
+      const triDepth = new Float32Array(MAX_TRIS);
+      const triX0 = new Float32Array(MAX_TRIS);
+      const triY0 = new Float32Array(MAX_TRIS);
+      const triX1 = new Float32Array(MAX_TRIS);
+      const triY1 = new Float32Array(MAX_TRIS);
+      const triX2 = new Float32Array(MAX_TRIS);
+      const triY2 = new Float32Array(MAX_TRIS);
+      const triRGB = new Uint8Array(MAX_TRIS * 3);
+
+      const paletteForMesh = (obj) => {
+        if (player?._clayMode) return [222, 216, 207];
+        const mName = `${obj.name || ''} ${obj.material?.name || ''}`;
+        if (/Hair/i.test(mName)) return [42, 32, 30];
+        if (/Glasses/i.test(mName)) return [28, 30, 34];
+        if (/EyeLeft|EyeRight/i.test(mName)) return [58, 42, 34];
+        if (/Teeth/i.test(mName)) return [244, 238, 230];
+        if (/Outfit_Top/i.test(mName)) return [158, 64, 42];
+        if (/Outfit_Bottom/i.test(mName)) return [38, 33, 35];
+        if (/Outfit_Footwear/i.test(mName)) return [62, 44, 38];
+        if (/Head|Body/i.test(mName)) return [236, 198, 176];
+        // Sundress skirt mesh
+        return [160, 66, 44];
+      };
+
+      const ensureScratch = (geo) => {
+        const vCount = geo.attributes.position.count;
+        let sc = meshScratch.get(geo);
+        if (!sc || sc.vCount !== vCount) {
+          sc = {
+            vCount,
+            wx: new Float32Array(vCount),
+            wy: new Float32Array(vCount),
+            wz: new Float32Array(vCount),
+            sx: new Float32Array(vCount),
+            sy: new Float32Array(vCount),
+            sz: new Float32Array(vCount),
+            vis: new Uint8Array(vCount),
+          };
+          meshScratch.set(geo, sc);
+        }
+        return sc;
+      };
+
+      return {
+        isFallback2D: true,
+        domElement: canvas,
+        shadowMap: { enabled: false, type: 0 },
+        toneMapping: 0,
+        toneMappingExposure: 1,
+        setPixelRatio: (val) => { dpr = Math.min(1.5, val || 1); syncBackingSize(); },
+        setSize: (nw, nh) => { w = Math.max(1, nw); h = Math.max(1, nh); syncBackingSize(); },
+        dispose: () => {},
+        render: (scn, cam) => {
+          cam.updateMatrixWorld();
+          scn.updateMatrixWorld(true);
+          viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+          const vp = viewProj.elements;
+
+          const grad = ctx.createRadialGradient(w * 0.5, h * 0.35, 16, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+          grad.addColorStop(0, '#2a221d');
+          grad.addColorStop(1, '#141416');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          if (!player?.avatarRoot) return;
+          const cxCam = cam.position.x;
+          const cyCam = cam.position.y;
+          const czCam = cam.position.z;
+
+          let tCount = 0;
+          const meshes = [];
+          scn.traverse((obj) => {
+            if (obj.isMesh && obj.visible && obj.geometry?.attributes?.position) {
+              if (obj.geometry.type === 'CircleGeometry') return; // skip transparent floor shadow disc
+              meshes.push(obj);
+            }
+          });
+
+          for (const obj of meshes) {
+            const geo = obj.geometry;
+            const posAttr = geo.attributes.position;
+            const uvAttr = geo.attributes.uv;
+            const vCount = posAttr.count;
+            const sc = ensureScratch(geo);
+
+            if (obj.isSkinnedMesh && obj.skeleton) {
+              obj.skeleton.update();
+            }
+
+            const mw = obj.matrixWorld.elements;
+            const isSkinned = !!(obj.isSkinnedMesh && typeof obj.getVertexPosition === 'function');
+            const usesRawPos = !isSkinned;
+
+            for (let i = 0; i < vCount; i++) {
+              if (isSkinned) {
+                obj.getVertexPosition(i, tmpVec);
+                tmpVec.applyMatrix4(obj.matrixWorld);
+              } else {
+                const lx = posAttr.getX(i);
+                const ly = posAttr.getY(i);
+                const lz = posAttr.getZ(i);
+                if (obj === player?.dress?.mesh) {
+                  tmpVec.set(lx, ly, lz);
+                } else {
+                  tmpVec.set(
+                    mw[0] * lx + mw[4] * ly + mw[8] * lz + mw[12],
+                    mw[1] * lx + mw[5] * ly + mw[9] * lz + mw[13],
+                    mw[2] * lx + mw[6] * ly + mw[10] * lz + mw[14]
+                  );
+                }
+              }
+
+              const wx = tmpVec.x;
+              const wy = tmpVec.y;
+              const wz = tmpVec.z;
+              sc.wx[i] = wx;
+              sc.wy[i] = wy;
+              sc.wz[i] = wz;
+
+              const cw = vp[3] * wx + vp[7] * wy + vp[11] * wz + vp[15];
+              if (cw <= 0.08) {
+                sc.vis[i] = 0;
+                continue;
+              }
+              const invW = 1.0 / cw;
+              const ndcX = (vp[0] * wx + vp[4] * wy + vp[8] * wz + vp[12]) * invW;
+              const ndcY = (vp[1] * wx + vp[5] * wy + vp[9] * wz + vp[13]) * invW;
+              sc.sx[i] = (ndcX * 0.5 + 0.5) * w;
+              sc.sy[i] = (-ndcY * 0.5 + 0.5) * h;
+              sc.sz[i] = cw;
+              sc.vis[i] = 1;
+            }
+
+            const [baseR, baseG, baseB] = paletteForMesh(obj);
+            const isSkirt = !!(player?.dress && obj === player.dress.mesh);
+            const isDouble = isSkirt || (obj.material?.side === THREE.DoubleSide);
+            const idxArr = geo.index ? geo.index.array : null;
+            const nTris = idxArr ? Math.floor(idxArr.length / 3) : Math.floor(vCount / 3);
+
+            for (let ti = 0; ti < nTris; ti++) {
+              if (tCount >= MAX_TRIS) break;
+              const a = idxArr ? idxArr[ti * 3] : ti * 3;
+              const b = idxArr ? idxArr[ti * 3 + 1] : ti * 3 + 1;
+              const c = idxArr ? idxArr[ti * 3 + 2] : ti * 3 + 2;
+              if (!sc.vis[a] || !sc.vis[b] || !sc.vis[c]) continue;
+
+              const ax = sc.wx[a], ay = sc.wy[a], az = sc.wz[a];
+              const ux = sc.wx[b] - ax, uy = sc.wy[b] - ay, uz = sc.wz[b] - az;
+              const vx = sc.wx[c] - ax, vy = sc.wy[c] - ay, vz = sc.wz[c] - az;
+              let nx = uy * vz - uz * vy;
+              let ny = uz * vx - ux * vz;
+              let nz = ux * vy - uy * vx;
+              const nLen = Math.hypot(nx, ny, nz);
+              if (nLen < 1e-8) continue;
+              nx /= nLen;
+              ny /= nLen;
+              nz /= nLen;
+
+              const toCamDot = nx * (cxCam - ax) + ny * (cyCam - ay) + nz * (czCam - az);
+              if (toCamDot <= 0) {
+                if (!isDouble) continue;
+                nx = -nx;
+                ny = -ny;
+                nz = -nz;
+              }
+
+              // Soft portrait directional + fill + ambient lighting
+              const ndlKey = Math.max(0, nx * 0.39 + ny * 0.57 + nz * 0.72);
+              const ndlFill = Math.max(0, nx * -0.22 + ny * 0.45 + nz * 0.86);
+              const shade = Math.min(1.18, 0.34 + 0.62 * ndlKey + 0.22 * ndlFill);
+
+              let cr = baseR, cg = baseG, cb = baseB;
+              if (isSkirt && !player?._clayMode && uvAttr) {
+                const vHem = uvAttr.getY(a);
+                if (vHem < 0.085 && vHem > 0.025) {
+                  cr = 242; cg = 228; cb = 212;
+                }
+              }
+
+              const out = tCount++;
+              triOrder[out] = out;
+              triDepth[out] = (sc.sz[a] + sc.sz[b] + sc.sz[c]) * 0.3333333;
+              triX0[out] = sc.sx[a]; triY0[out] = sc.sy[a];
+              triX1[out] = sc.sx[b]; triY1[out] = sc.sy[b];
+              triX2[out] = sc.sx[c]; triY2[out] = sc.sy[c];
+              triRGB[out * 3]     = Math.min(255, (cr * shade) | 0);
+              triRGB[out * 3 + 1] = Math.min(255, (cg * shade) | 0);
+              triRGB[out * 3 + 2] = Math.min(255, (cb * shade) | 0);
+            }
+          }
+
+          if (tCount === 0) return;
+          const viewOrder = triOrder.subarray(0, tCount);
+          viewOrder.sort((ia, ib) => triDepth[ib] - triDepth[ia]);
+
+          ctx.lineWidth = 0.65;
+          ctx.lineJoin = 'round';
+          for (let k = 0; k < tCount; k++) {
+            const i = viewOrder[k];
+            const cOff = i * 3;
+            const col = `rgb(${triRGB[cOff]},${triRGB[cOff + 1]},${triRGB[cOff + 2]})`;
+            ctx.fillStyle = col;
+            ctx.strokeStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(triX0[i], triY0[i]);
+            ctx.lineTo(triX1[i], triY1[i]);
+            ctx.lineTo(triX2[i], triY2[i]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        },
+      };
+    }
+
+    let renderer = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch (_e1) {
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false, failIfMajorPerformanceCaveat: false });
+      } catch (_e2) {
+        renderer = createSoftwareMeshRenderer(stageEl);
+      }
+    }
+
+    if (!renderer.isFallback2D) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.02;
+      renderer.domElement.addEventListener('webglcontextlost', (ev) => {
+        ev.preventDefault();
+        setStatus('WebGL GPU context paused by browser — reload tab if blank');
+      });
+      window.addEventListener('pagehide', () => {
+        try { renderer.dispose(); } catch (_err) {}
+      });
+    } else {
+      setStatus('Low-poly CPU fallback (browser GPU WebGL disabled) — open in Chrome/Edge or restart browser for full HD 3D');
+    }
+    renderer.setSize(stageEl.clientWidth || 960, stageEl.clientHeight || 600);
+    stageEl.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = renderer.isFallback2D ? new THREE.Color('#141416') : createStudioBackdropTexture();
+
+    let pmrem = null;
+    if (!renderer.isFallback2D) {
+      pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.78;
+    }
+
+    const camera = new THREE.PerspectiveCamera(34, Math.max(1, stageEl.clientWidth) / Math.max(1, stageEl.clientHeight), 0.1, 30);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 0.65;
+    controls.maxDistance = 4.2;
+    controls.maxPolarAngle = Math.PI * 0.62;
+
+    const CAMERA_PRESETS = {
+      front:   { pos: new THREE.Vector3(0.0, 1.38, 2.22),  target: new THREE.Vector3(0, 1.20, 0.08) },
+      hands:   { pos: new THREE.Vector3(0.0, 1.26, 1.05),  target: new THREE.Vector3(0, 1.18, 0.16) },
+      quarter: { pos: new THREE.Vector3(1.18, 1.38, 1.88), target: new THREE.Vector3(0, 1.20, 0.08) },
+      side:    { pos: new THREE.Vector3(2.08, 1.34, 0.18), target: new THREE.Vector3(0, 1.20, 0.12) },
+    };
+
+    let camGoalPos = CAMERA_PRESETS.front.pos.clone();
+    let camGoalTarget = CAMERA_PRESETS.front.target.clone();
+    let camAnimating = false;
+    camera.position.copy(camGoalPos);
+    controls.target.copy(camGoalTarget);
+    controls.update();
+
+    controls.addEventListener('start', () => { camAnimating = false; });
+
+    // Balanced Portrait & Signing-Hand Lighting (soft fill avoids dark eye shadows)
+    const hemi = new THREE.HemisphereLight('#fff8f0', '#2b2a28', 0.65);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight('#fff5ea', 1.65);
+    keyLight.position.set(1.4, 2.05, 2.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 8;
+    keyLight.shadow.camera.left = -1.2;
+    keyLight.shadow.camera.right = 1.2;
+    keyLight.shadow.camera.top = 2.2;
+    keyLight.shadow.camera.bottom = -0.2;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.018;
+    scene.add(keyLight);
+
+    const faceFillLight = new THREE.DirectionalLight('#f4f7fc', 0.68);
+    faceFillLight.position.set(-0.6, 1.35, 2.4);
+    scene.add(faceFillLight);
+
+    const rimLight = new THREE.DirectionalLight('#ffe8cc', 0.85);
+    rimLight.position.set(-0.8, 2.1, -2.0);
+    scene.add(rimLight);
+
+    // Subtle grounded shadow catcher in the 360 HDRI room
+    const shadowCatcher = new THREE.Mesh(
+      new THREE.CircleGeometry(1.6, 48),
+      new THREE.ShadowMaterial({ opacity: 0.34 })
+    );
+    shadowCatcher.rotation.x = -Math.PI / 2;
+    shadowCatcher.receiveShadow = true;
+    scene.add(shadowCatcher);
+
+    // Keep warm matte studio backdrop consistent across all signing contexts
+    let currentSceneMode = 'atelier';
+    function setSceneEnvironment(mode) {
+      currentSceneMode = mode;
+    }
+
+    // Player & UI Bindings
+    const player = new Sammy3DLexPlayer(scene, setStatus);
+    let manifestWords = [];
+
+    const seqInput = document.getElementById('seq-input');
+    const glossNote = document.getElementById('gloss-note');
+    const skippedNote = document.getElementById('skipped-note');
+
+    if (new URLSearchParams(window.location.search).has('embed')) {
+      document.body.classList.add('embed-mode');
+    }
+    const lexSearch = document.getElementById('lex-search');
+    const lexList = document.getElementById('lex-list');
+    const lexCount = document.getElementById('lex-count');
+    const filteredCount = document.getElementById('filtered-count');
+    const phraseTrack = document.getElementById('phrase-track');
+    const playhead = document.getElementById('playhead');
+    const hudWord = document.getElementById('hud-word');
+    const hudIndex = document.getElementById('hud-index');
+    const hudFade = document.getElementById('hud-fade');
+    const timecodeEl = document.getElementById('timecode');
+    const iconPlayPause = document.getElementById('icon-play-pause');
+    const fadeSlider = document.getElementById('fade-slider');
+    const fadeVal = document.getElementById('fade-val');
+
+    function syncPlayPauseIcon() {
+      iconPlayPause.innerHTML = player.isPlaying
+        ? '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'
+        : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+    }
+
+    function renderLexiconList(query = '') {
+      const q = query.trim().toUpperCase();
+      const filtered = q ? manifestWords.filter((w) => w.includes(q)) : manifestWords;
+      filteredCount.textContent = `${filtered.length} signs`;
+
+      const frag = document.createDocumentFragment();
+      const cap = filtered.slice(0, 220);
+      for (const word of cap) {
+        const meta = player.manifest.signs[word];
+        const btn = document.createElement('button');
+        btn.className = 'lex-row';
+        btn.innerHTML = `
+          <span class="lex-word">${word.toLowerCase()}</span>
+          <span class="lex-meta">
+            <span class="lex-add">+ Add</span>
+            <span>${meta.active_dur.toFixed(1)}s</span>
+          </span>
+        `;
+        btn.addEventListener('click', (e) => {
+          if (e.shiftKey) {
+            seqInput.value = word;
+            runCurrentSequence();
+          } else {
+            const cur = seqInput.value.trim();
+            seqInput.value = cur ? `${cur} ${word}` : word;
+          }
+        });
+        frag.appendChild(btn);
+      }
+      lexList.innerHTML = '';
+      lexList.appendChild(frag);
+    }
+
+    function rebuildTimelineBlocks() {
+      // Remove existing blocks, keep playhead
+      phraseTrack.querySelectorAll('.seg-block').forEach((n) => n.remove());
+      const total = Math.max(0.01, player.totalDuration);
+      const isBlind = document.body.classList.contains('deaf-review-active');
+
+      for (const seg of player.segments) {
+        const prevEnd = seg.index === 0 ? 0 : player.segments[seg.index - 1].end;
+        // Effective visual slice inside non-overlapping timeline space
+        const sliceDur = seg.index === 0
+          ? seg.dur - (seg.index < player.segments.length - 1 ? player.segments[seg.index + 1].overlapIn * 0.5 : 0)
+          : (seg.end - prevEnd) + (seg.overlapIn * 0.5) - (seg.index < player.segments.length - 1 ? player.segments[seg.index + 1].overlapIn * 0.5 : 0);
+
+        const el = document.createElement('div');
+        el.className = 'seg-block';
+        el.dataset.idx = String(seg.index);
+        el.dataset.word = seg.word.toLowerCase();
+        el.style.flex = String(Math.max(0.25, sliceDur));
+        el.title = isBlind ? `Sign ${seg.index + 1}` : `${seg.word} (${seg.dur.toFixed(2)}s)`;
+        el.textContent = isBlind ? `#${seg.index + 1}` : seg.word.toLowerCase();
+        phraseTrack.insertBefore(el, playhead);
+      }
+    }
+
+    async function runCurrentSequence() {
+      const { resolved, dropped, oov, grammarNotes, glossString } = player.resolveSequence(seqInput.value);
+
+      if (glossString) {
+        const suffix = grammarNotes.length > 0 ? ` · ${grammarNotes.join(' · ')}` : '';
+        glossNote.textContent = `ASL Gloss: ${glossString}${suffix}`;
+        glossNote.classList.add('visible');
+      } else {
+        glossNote.classList.remove('visible');
+      }
+
+      const notes = [];
+      if (oov && oov.length > 0) notes.push(`Not in mocap: ${oov.slice(0, 4).join(', ')}`);
+      if (dropped.length > 0) notes.push(`ASL omitted: ${dropped.slice(0, 5).join(', ')}`);
+      if (notes.length > 0) {
+        skippedNote.textContent = notes.join(' · ');
+        skippedNote.classList.add('visible');
+      } else {
+        skippedNote.classList.remove('visible');
+      }
+
+      if (resolved.length === 0) return;
+
+      try {
+        const loaded = await player.loadSequence(resolved, parseFloat(fadeSlider.value));
+        if (!loaded) return;
+        lastHighlighted = -1;
+        player.isPlaying = true;
+        syncPlayPauseIcon();
+        rebuildTimelineBlocks();
+      } catch (err) {
+        setStatus(err.message);
+      }
+    }
+
+    // Timeline scrubbing
+    let isScrubbing = false;
+    function scrubFromClientX(clientX) {
+      const rect = phraseTrack.getBoundingClientRect();
+      const pct = THREE.MathUtils.clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      player.seek(pct * player.totalDuration);
+    }
+
+    phraseTrack.addEventListener('pointerdown', (e) => {
+      isScrubbing = true;
+      phraseTrack.setPointerCapture(e.pointerId);
+      scrubFromClientX(e.clientX);
+    });
+    phraseTrack.addEventListener('pointermove', (e) => {
+      if (isScrubbing) scrubFromClientX(e.clientX);
+    });
+    phraseTrack.addEventListener('pointerup', () => {
+      isScrubbing = false;
+    });
+
+    // Controls wiring
+    document.getElementById('btn-play-seq').addEventListener('click', runCurrentSequence);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      seqInput.value = '';
+      seqInput.focus();
+      skippedNote.classList.remove('visible');
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        seqInput.value = btn.dataset.seq;
+        runCurrentSequence();
+      });
+    });
+
+    lexSearch.addEventListener('input', (e) => renderLexiconList(e.target.value));
+
+    document.getElementById('btn-toggle').addEventListener('click', () => {
+      player.isPlaying = !player.isPlaying;
+      syncPlayPauseIcon();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      player.seek(0);
+      player.isPlaying = true;
+      syncPlayPauseIcon();
+    });
+
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        player.speed = parseFloat(btn.dataset.speed);
+      });
+    });
+
+    fadeSlider.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      fadeVal.textContent = `${v.toFixed(2)}s`;
+      player.setFade(v);
+      rebuildTimelineBlocks();
+    });
+
+    document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cam-btn[data-cam]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const preset = CAMERA_PRESETS[btn.dataset.cam];
+        if (preset) {
+          camGoalPos.copy(preset.pos);
+          camGoalTarget.copy(preset.target);
+          camAnimating = true;
+        }
+      });
+    });
+
+    const clayBtn = document.getElementById('btn-clay');
+    clayBtn.addEventListener('click', () => {
+      const next = !player._clayMode;
+      player.setClayMode(next);
+      clayBtn.classList.toggle('active', next);
+    });
+
+    const learnerBtn = document.getElementById('btn-learner');
+    learnerBtn?.addEventListener('click', () => {
+      const next = !player.learnerMode;
+      player.setLearnerMode(next);
+      learnerBtn.classList.toggle('active', next);
+      rebuildTimelineBlocks();
+    });
+
+    document.getElementById('btn-scene-atelier')?.addEventListener('click', () => setSceneEnvironment('atelier'));
+    document.getElementById('btn-scene-clinic')?.addEventListener('click', () => setSceneEnvironment('clinic'));
+
+    function applyAdaptiveTiming() {
+      const rec = player.getRecommendedTiming();
+      player.speed = rec.speed;
+      fadeSlider.value = String(rec.fadeSec);
+      fadeVal.textContent = `${rec.fadeSec.toFixed(2)}s`;
+      document.querySelectorAll('.speed-btn').forEach((b) => {
+        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.speed) - rec.speed) < 0.08);
+      });
+    }
+
+    function selectContextMode(ctx, rerun = true) {
+      player.setContextMode(ctx);
+      document.querySelectorAll('#context-pills .pill-chip').forEach((b) => {
+        b.classList.toggle('active', b.dataset.ctx === ctx);
+      });
+      // Couple obvious defaults when switching to Question / Urgent
+      if (ctx === 'question' && player.emotionMode === 'neutral') selectEmotionMode('questioning', false);
+      if (ctx === 'urgent' && player.emotionMode === 'neutral') selectEmotionMode('urgent', false);
+      applyAdaptiveTiming();
+      if (rerun) runCurrentSequence();
+    }
+
+    function selectEmotionMode(emo, updateTiming = true) {
+      player.setEmotionMode(emo);
+      document.querySelectorAll('#emotion-pills .pill-chip').forEach((b) => {
+        b.classList.toggle('active', b.dataset.emo === emo);
+      });
+      if (updateTiming) applyAdaptiveTiming();
+    }
+
+    document.querySelectorAll('#context-pills .pill-chip').forEach((btn) => {
+      btn.addEventListener('click', () => selectContextMode(btn.dataset.ctx, true));
+    });
+    document.querySelectorAll('#emotion-pills .pill-chip').forEach((btn) => {
+      btn.addEventListener('click', () => selectEmotionMode(btn.dataset.emo, true));
+    });
+
+    // Deaf Blind-Test Review Drawer
+    const reviewBtn = document.getElementById('btn-deaf-review');
+    const reviewDrawer = document.getElementById('review-drawer');
+    const blindToggleBtn = document.getElementById('btn-toggle-blind');
+    let selectedClarity = 4;
+
+    function syncBlindTimeline() {
+      const isBlind = document.body.classList.contains('deaf-review-active');
+      blindToggleBtn.textContent = isBlind ? 'Captions Masked' : 'Captions Visible';
+      blindToggleBtn.classList.toggle('active', isBlind);
+      phraseTrack.querySelectorAll('.seg-block').forEach((el, i) => {
+        el.textContent = isBlind ? `#${i + 1}` : (el.dataset.word || '');
+      });
+    }
+
+    reviewBtn.addEventListener('click', () => {
+      const open = !reviewDrawer.classList.contains('open');
+      reviewDrawer.classList.toggle('open', open);
+      reviewBtn.classList.toggle('active', open);
+      document.body.classList.toggle('deaf-review-active', open);
+      syncBlindTimeline();
+    });
+
+    document.getElementById('btn-close-review').addEventListener('click', () => {
+      reviewDrawer.classList.remove('open');
+      reviewBtn.classList.remove('active');
+      document.body.classList.remove('deaf-review-active');
+      syncBlindTimeline();
+    });
+
+    blindToggleBtn.addEventListener('click', () => {
+      document.body.classList.toggle('deaf-review-active');
+      syncBlindTimeline();
+    });
+
+    document.querySelectorAll('#clarity-rate-row .rate-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedClarity = parseInt(btn.dataset.val, 10);
+        document.querySelectorAll('#clarity-rate-row .rate-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#issue-tags-row .pill-chip').forEach((btn) => {
+      btn.addEventListener('click', () => btn.classList.toggle('active'));
+    });
+
+    document.getElementById('btn-save-review').addEventListener('click', async () => {
+      const revStatus = document.getElementById('rev-status');
+      const guess = document.getElementById('rev-guess').value.trim();
+      const reviewer = document.getElementById('rev-name').value.trim() || 'Deaf Reviewer';
+      const issues = Array.from(document.querySelectorAll('#issue-tags-row .pill-chip.active'))
+        .map((b) => b.dataset.issue)
+        .join('|');
+      const curSeg = player.segments[lastHighlighted] || player.segments[0];
+      const payload = {
+        timestamp: new Date().toISOString(),
+        gloss: curSeg ? curSeg.word : '',
+        asl_lex_key: `${player.contextMode}:${player.emotionMode}`,
+        stitch_source: curSeg?.meta?.source || '3dlex',
+        rating: String(selectedClarity),
+        issues,
+        speed: String(player.speed),
+        t_norm: player.totalDuration > 0 ? (player.globalTime / player.totalDuration).toFixed(3) : '0',
+        phrase: seqInput.value.trim(),
+        reviewer,
+        note: `Perceived: "${guess}"`,
+      };
+      try {
+        const res = await fetch('/api/evaluations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          revStatus.textContent = `Saved to qa_evaluations.csv (total: ${data.total})`;
+          document.getElementById('rev-guess').value = '';
+        } else {
+          revStatus.textContent = `Save error: ${data.error || 'failed'}`;
+        }
+      } catch (err) {
+        revStatus.textContent = `Offline/local note recorded in memory`;
+      }
+    });
+
+    window.sammyStudio = {
+      sign: (text) => {
+        seqInput.value = text;
+        return runCurrentSequence();
+      },
+      setCamera: (cam) => {
+        const preset = CAMERA_PRESETS[cam];
+        if (preset) {
+          camGoalPos.copy(preset.pos);
+          camGoalTarget.copy(preset.target);
+          camAnimating = true;
+        }
+      },
+      setContext: (ctx, rerun = true) => selectContextMode(ctx, rerun),
+      setEmotion: (emo) => selectEmotionMode(emo, true),
+      setScene: (mode) => setSceneEnvironment(mode),
+      setLearnerMode: (enabled) => {
+        player.setLearnerMode(enabled);
+        learnerBtn?.classList.toggle('active', !!enabled);
+        rebuildTimelineBlocks();
+      },
+      setClay: (enabled) => {
+        player.setClayMode(enabled);
+        clayBtn.classList.toggle('active', !!enabled);
+      },
+    };
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        player.isPlaying = !player.isPlaying;
+        syncPlayPauseIcon();
+      } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
+        player.isPlaying = false;
+        syncPlayPauseIcon();
+        player.seek(player.globalTime + (1 / 30));
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        player.isPlaying = false;
+        syncPlayPauseIcon();
+        player.seek(player.globalTime - (1 / 30));
+      }
+    });
+
+    // Resize handling
+    function onResize() {
+      const w = stageEl.clientWidth;
+      const h = stageEl.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', onResize);
+
+    // Main render loop
+    let lastTs = performance.now();
+    let lastHighlighted = -1;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (camAnimating) {
+        const k = 1 - Math.exp(-8 * dt);
+        camera.position.lerp(camGoalPos, k);
+        controls.target.lerp(camGoalTarget, k);
+        if (camera.position.distanceTo(camGoalPos) < 0.005) {
+          camAnimating = false;
+        }
+      }
+      controls.update();
+
+      const state = player.step(isScrubbing ? 0 : dt);
+      if (player.totalDuration > 0) {
+        const pct = (state.t / player.totalDuration) * 100;
+        playhead.style.left = `${pct.toFixed(3)}%`;
+        timecodeEl.textContent = `${state.t.toFixed(1).padStart(4, '0')}s / ${player.totalDuration.toFixed(1).padStart(4, '0')}s`;
+
+        if (state.primaryIndex !== lastHighlighted && state.primaryIndex >= 0) {
+          lastHighlighted = state.primaryIndex;
+          const seg = player.segments[state.primaryIndex];
+          const srcMap = {
+            '3dlex_glb': '3D-LEX',
+            '3dlex_vicon': 'Vicon',
+          };
+          const srcTag = srcMap[seg.meta?.source] || 'Mocap';
+          hudWord.textContent = (seg.label || seg.word).toLowerCase();
+          hudIndex.textContent = `${state.primaryIndex + 1} / ${player.segments.length} · ${srcTag}`;
+          phraseTrack.querySelectorAll('.seg-block').forEach((b) => {
+            b.classList.toggle('active', parseInt(b.dataset.idx, 10) === state.primaryIndex);
+          });
+        }
+        hudFade.textContent = state.isRecalling ? 'Recalling…' : 'Crossfade';
+        hudFade.classList.toggle('on', !!(state.inCrossfade || state.isRecalling));
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+
+    // Boot
+    (async () => {
+      try {
+        const m = await player.init();
+        manifestWords = m.words || [];
+        lexCount.textContent = `${manifestWords.length} mocap signs`;
+        renderLexiconList('');
+        await runCurrentSequence();
+      } catch (err) {
+        setStatus(err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

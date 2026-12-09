@@ -70,3 +70,14 @@
 !/04_Procedural_Engine_PoC/engine/
 /04_Procedural_Engine_PoC/engine/*
 !/04_Procedural_Engine_PoC/engine/extracted_primitives.js
+
+# Whitelist New 3D Studio & Static 3D-LEX Dataset for GitHub Pages
+!/04_Procedural_Engine_PoC/studio.html
+!/04_Procedural_Engine_PoC/engine/sammy_3dlex_player.js
+!/04_Procedural_Engine_PoC/engine/sammy_cloth_dress.js
+!/04_Procedural_Engine_PoC/engine/sammy_face_rig.js
+!/04_Procedural_Engine_PoC/assets/
+/04_Procedural_Engine_PoC/assets/*
+!/04_Procedural_Engine_PoC/assets/rpm_brunette.glb
+!/04_Procedural_Engine_PoC/datasets/3dlex/
+!/04_Procedural_Engine_PoC/datasets/3dlex/**
